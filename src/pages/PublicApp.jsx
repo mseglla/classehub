@@ -17,6 +17,7 @@ import FamilyPinAccessScreen from "../components/public/FamilyPinAccessScreen";
 import ClasseHubSetupGuide from "../components/public/ClasseHubSetupGuide";
 import { Card, SectionTitle } from "../components/LayoutComponents";
 import { daysUntil, formatDate, shortDate } from "../utils/dateHelpers";
+import { formatAgendaDate, getInitialAgendaDays, groupUpcomingEvents } from "../utils/agendaHelpers";
 import { eventToDetail, typeMeta } from "../utils/eventHelpers";
 import {
   clearFamilyAccessPin,
@@ -35,21 +36,19 @@ import {
   subscribeToPushNotifications,
 } from "../utils/pushNotifications";
 
-function formatCalendarDate(date, time) {
-  if (!date) return "";
-  const cleanTime = time ? time.replace(":", "").slice(0, 4) : "0900";
-  return `${date.replaceAll("-", "")}T${cleanTime}00`;
+function formatCalendarDate(date) {
+  return date.toISOString().slice(0, 19).replace(/[-:]/g, "");
 }
 
 function downloadCalendarEvent(item) {
   if (!item?.date) return;
 
-  const startTime = item.time || "09:00";
-  const [hours, minutes] = startTime.split(":").map(Number);
-  const endTime = `${String(hours + 1).padStart(2, "0")}:${String(minutes || 0).padStart(2, "0")}`;
-
-  const startDate = formatCalendarDate(item.date, startTime);
-  const endDate = formatCalendarDate(item.date, endTime);
+  let calendarDates = [`DTSTART;VALUE=DATE:${item.date.replaceAll("-", "")}`];
+  if (item.time) {
+    const start = new Date(`${item.date}T${item.time}:00Z`);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    calendarDates = [`DTSTART:${formatCalendarDate(start)}`, `DTEND:${formatCalendarDate(end)}`];
+  }
 
   const calendarContent = [
     "BEGIN:VCALENDAR",
@@ -57,8 +56,7 @@ function downloadCalendarEvent(item) {
     "PRODID:-//ClasseHub//CA",
     "BEGIN:VEVENT",
     `SUMMARY:${item.title}`,
-    `DTSTART:${startDate}`,
-    `DTEND:${endDate}`,
+    ...calendarDates,
     item.location ? `LOCATION:${item.location}` : "",
     item.description || item.details ? `DESCRIPTION:${item.description || item.details}` : "",
     "END:VEVENT",
@@ -2303,18 +2301,10 @@ export default function PublicApp() {
     setPinChangeLoading(false);
   }
 
-  const futureEvents = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    return events
-      .filter((event) => new Date(`${event.start_date}T00:00:00`) >= today)
-      .sort(
-        (a, b) =>
-          new Date(`${a.start_date}T12:00:00`) -
-          new Date(`${b.start_date}T12:00:00`)
-      );
-  }, [events]);
+  const [nextEventDay, ...laterEventDays] = useMemo(
+    () => groupUpcomingEvents(events),
+    [events]
+  );
 
   const visibleOrganizations = useMemo(() => {
     const today = new Date();
@@ -2345,32 +2335,6 @@ export default function PublicApp() {
     });
   }, [events, organizations]);
 
-  const nextEvent = futureEvents[0];
-
-  const nextEventAttendanceOrganization = nextEvent
-    ? visibleOrganizations.find(
-        (org) =>
-          org.event_id === nextEvent.id &&
-          org.organization_type === "attendance"
-      )
-    : null;
-
-  const nextEventRegistrationOrganization = nextEvent
-    ? visibleOrganizations.find(
-        (org) =>
-          org.event_id === nextEvent.id &&
-          org.organization_type === "registration"
-      )
-    : null;
-
-  const nextEventActionOrganization =
-    nextEventAttendanceOrganization || nextEventRegistrationOrganization;
-
-  const nextEventActionState = getAgendaActionState(
-    nextEventAttendanceOrganization,
-    nextEventRegistrationOrganization
-  );
-
   const displayClassName = classInfo?.name
     ? classInfo.name.charAt(0).toUpperCase() + classInfo.name.slice(1)
     : "Orenetes";
@@ -2380,9 +2344,99 @@ export default function PublicApp() {
     ? `Agenda d'${displayClassName}`
     : `Agenda de ${displayClassName}`;
 
-const visibleEvents = showFullCalendar
-  ? futureEvents.slice(1)
-  : futureEvents.slice(1, 5);
+  const initialAgendaDays = getInitialAgendaDays(laterEventDays);
+  const visibleAgendaDays = showFullCalendar ? laterEventDays : initialAgendaDays;
+
+  function renderAgendaDay(day, featured = false) {
+    const linkedOrganizations = featured ? visibleOrganizations : organizations;
+    const infoButtonClass = featured ? "quick-action" : "timeline-info-button";
+    const primaryButtonClass = featured ? "quick-action quick-action-primary" : "confirm-button";
+
+    return (
+      <article
+        key={day.date}
+        className={featured ? "agenda-day clean-next-event" : "agenda-day timeline-row"}
+      >
+        <h2 className="agenda-day-heading">
+          <time dateTime={day.date}>{formatAgendaDate(day.date)}</time>
+        </h2>
+        {day.events.map((event) => {
+          const attendance = linkedOrganizations.find(
+            (org) => org.event_id === event.id && org.organization_type === "attendance"
+          );
+          const registration = linkedOrganizations.find(
+            (org) => org.event_id === event.id && org.organization_type === "registration"
+          );
+          const action = getAgendaActionState(attendance, registration);
+          const openDetails = () => setSelectedItem(eventToDetail(event));
+
+          return (
+            <div
+              key={event.id}
+              className="agenda-event"
+              onClick={featured ? undefined : (click) => {
+                if (!click.target.closest("button")) openDetails();
+              }}
+            >
+              <div className="agenda-event-content">
+                <div className="timeline-meta-row">
+                  {event.start_time && (
+                    <span className="timeline-date">{event.start_time.slice(0, 5)}</span>
+                  )}
+                  <span className={`event-type-pill event-type-pill-${event.event_type || "default"}`}>
+                    {typeMeta[event.event_type]?.label || "Esdeveniment"}
+                  </span>
+                </div>
+                <h3>{event.title}</h3>
+                {featured && event.location && <small>{event.location}</small>}
+              </div>
+
+              <div className={featured ? "quick-actions" : "timeline-actions"}>
+                {featured && (
+                  <button className={infoButtonClass} type="button" onClick={openDetails}>
+                    + info
+                  </button>
+                )}
+                {(attendance || registration) && (
+                  <button
+                    className={`${primaryButtonClass}${action.completed ? " action-button-completed" : ""}`}
+                    type="button"
+                    onClick={() => {
+                      if (attendance) setSelectedOrganization(attendance);
+                      else setSelectedRegistration(registration);
+                    }}
+                  >
+                    {action.label}
+                  </button>
+                )}
+                {!featured && (
+                  <button className={infoButtonClass} type="button" onClick={openDetails}>
+                    + info
+                  </button>
+                )}
+                <button
+                  className={featured ? "quick-action" : "timeline-calendar-button"}
+                  type="button"
+                  onClick={() => downloadCalendarEvent(eventToDetail(event))}
+                >
+                  + calendari
+                </button>
+                {registration && (
+                  <button
+                    className={infoButtonClass}
+                    type="button"
+                    onClick={() => setSelectedRegistrationResults(registration)}
+                  >
+                    Confirmats
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </article>
+    );
+  }
 
   const birthdayGroups = useMemo(
     () =>
@@ -2717,188 +2771,31 @@ const visibleEvents = showFullCalendar
 
           <div className="next-event-heading">
             <p className="eyebrow">Proper esdeveniment</p>
-            {nextEvent && <span>{daysUntil(nextEvent.start_date)}</span>}
+            {nextEventDay && <span>{daysUntil(nextEventDay.date)}</span>}
           </div>
-  
-          {nextEvent ? (
-            <article className="next-event clean-next-event">
-              <div className="next-event-content">
-                <div className="timeline-meta-row next-event-meta-row">
-                  <span className="timeline-date">
-                    {shortDate(nextEvent.start_date)}
-                    {nextEvent.start_time ? ` · ${nextEvent.start_time.slice(0, 5)}` : ""}
-                  </span>
 
-                  <span className={`event-type-pill event-type-pill-${nextEvent.event_type || "default"}`}>
-                    {typeMeta[nextEvent.event_type]?.label || "Esdeveniment"}
-                  </span>
-                </div>
-
-                <h2>{nextEvent.title}</h2>
-
-                {nextEvent.location && (
-                  <small>{nextEvent.location}</small>
-                )}
-              </div>
-  
-              <div className="quick-actions">
-                <button
-                  className="quick-action"
-                  type="button"
-                  onClick={() => setSelectedItem(eventToDetail(nextEvent))}
-                >
-                  + info
-                </button>
-
-                {nextEventActionOrganization && (
-                  <button
-                    className={`quick-action quick-action-primary ${
-                      nextEventActionState.completed ? "action-button-completed" : ""
-                    }`}
-                    type="button"
-                    onClick={() => {
-                      if (nextEventAttendanceOrganization) {
-                        setSelectedOrganization(nextEventAttendanceOrganization);
-                      } else {
-                        setSelectedRegistration(nextEventRegistrationOrganization);
-                      }
-                    }}
-                  >
-                    {nextEventActionState.label}
-                  </button>
-                )}
-
-                {nextEventRegistrationOrganization && (
-                  <button
-                    className="quick-action"
-                    type="button"
-                    onClick={() => setSelectedRegistrationResults(nextEventRegistrationOrganization)}
-                  >
-                    Confirmats
-                  </button>
-                )}
-
-              </div>
-            </article>
-          ) : (
-            <p>No hi ha cap esdeveniment proper.</p>
-          )}
+          {nextEventDay
+            ? renderAgendaDay(nextEventDay, true)
+            : <p>No hi ha cap esdeveniment proper.</p>}
 
           <div className="agenda-list-heading">
             <p className="eyebrow">Més endavant</p>
           </div>
 
-<div className="timeline">
-  {visibleEvents.map((event) => {
-    const linkedAttendanceOrganization = organizations.find(
-      (org) => org.event_id === event.id && org.organization_type === "attendance"
-    );
+          <div className="timeline">
+            {visibleAgendaDays.map((day) => renderAgendaDay(day))}
+          </div>
 
-    const linkedRegistrationOrganization = organizations.find(
-      (org) => org.event_id === event.id && org.organization_type === "registration"
-    );
-
-    const linkedActionOrganization =
-      linkedAttendanceOrganization || linkedRegistrationOrganization;
-
-    const linkedActionState = getAgendaActionState(
-      linkedAttendanceOrganization,
-      linkedRegistrationOrganization
-    );
-
-    return (
-      <div
-  key={event.id}
-  className="timeline-row"
-  role="button"
-  tabIndex={0}
-  onClick={() => setSelectedItem(eventToDetail(event))}
-  onKeyDown={(e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      setSelectedItem(eventToDetail(event));
-    }
-  }}
->
-        <div className="timeline-meta-row">
-          <span className="timeline-date">
-            {shortDate(event.start_date)}
-            {event.start_time ? ` · ${event.start_time.slice(0, 5)}` : ""}
-          </span>
-
-          <span className={`event-type-pill timeline-event-type-pill event-type-pill-${event.event_type || "default"}`}>
-            {typeMeta[event.event_type]?.label || "Esdeveniment"}
-          </span>
-        </div>
-
-        <strong>{event.title}</strong>
-
-        <div className="timeline-actions">
-          {linkedActionOrganization && (
+          {initialAgendaDays.length < laterEventDays.length && (
             <button
-              className={`confirm-button ${
-                linkedActionState.completed ? "action-button-completed" : ""
-              }`}
+              className="secondary-action calendar-more-button"
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-
-                if (linkedAttendanceOrganization) {
-                  setSelectedOrganization(linkedAttendanceOrganization);
-                } else {
-                  setSelectedRegistration(linkedRegistrationOrganization);
-                }
-              }}
+              aria-expanded={showFullCalendar}
+              onClick={() => setShowFullCalendar((value) => !value)}
             >
-              {linkedActionState.label}
+              {showFullCalendar ? "Veure menys" : "Veure més"}
             </button>
           )}
-
-          <button
-            className="timeline-info-button"
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedItem(eventToDetail(event));
-            }}
-          >
-            + info
-          </button>
-
-          <button
-            className="timeline-calendar-button"
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              downloadCalendarEvent(eventToDetail(event));
-            }}
-          >
-            + calendari
-          </button>
-
-          {linkedRegistrationOrganization && (
-            <button
-              className="timeline-info-button"
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSelectedRegistrationResults(linkedRegistrationOrganization);
-              }}
-            >
-              Confirmats
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  })}
-</div>
-
-<button
-  className="secondary-action calendar-more-button"
-  onClick={() => setShowFullCalendar((value) => !value)}
->
-  {showFullCalendar ? "Veure menys" : "Veure més"}
-</button>
         </Card>
 
         <div ref={actionsSectionRef} className="public-section-anchor" />
