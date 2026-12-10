@@ -42,6 +42,7 @@ self.addEventListener("push", (event) => {
     body: data.body || "Tens una novetat a ClasseHub.",
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
+    ...(typeof data.tag === "string" && { tag: data.tag }),
     data: {
       url: data.url || "/classe/orenetes",
     },
@@ -59,8 +60,9 @@ self.addEventListener("notificationclick", (event) => {
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if ("focus" in client) {
-          client.navigate(url);
-          return client.focus();
+          return client.navigate(url).then((windowClient) =>
+            windowClient ? windowClient.focus() : clients.openWindow(url)
+          );
         }
       }
 

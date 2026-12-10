@@ -1,3 +1,4 @@
+import { eventsForClass } from "../utils/eventScope";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -1613,10 +1614,7 @@ export default function PublicApp() {
       supabase.rpc("get_public_families_for_class", {
         p_class_id: classId,
       }),
-      supabase
-        .from("ch_events")
-        .select("*")
-        .or(`class_id.eq.${classId},and(event_type.eq.escola,class_id.is.null)`)
+      eventsForClass(supabase.from("ch_events").select("*"), classId, classData.school_id)
         .order("start_date"),
       supabase
         .from("ch_checklist_items")
@@ -1997,6 +1995,18 @@ export default function PublicApp() {
 
   const activeFamily = activeFamilyFromPin;
 
+  const directEventHandled = useRef(false);
+
+  useEffect(() => {
+    if (loading || !activeFamily || directEventHandled.current) return;
+    const eventId = new URLSearchParams(window.location.search).get("event");
+    if (!eventId) return;
+
+    directEventHandled.current = true;
+    const event = events.find((item) => String(item.id) === eventId);
+    if (event) setSelectedItem(eventToDetail(event));
+  }, [loading, activeFamily, events]);
+
   const pushStatusLabel = {
     granted: "Notificacions activades",
     "test-sent": "Push de prova enviada",
@@ -2015,6 +2025,7 @@ export default function PublicApp() {
     SUBSCRIPTION_EXPIRED: "La subscripció ha caducat. Torna a activar les notificacions",
     PUSH_DELIVERY_FAILED: "No s'ha pogut lliurar la notificació",
     MISSING_VAPID_KEYS: "Falten claus VAPID al servidor",
+    TEST_DEVICE_NOT_AUTHORIZED: "Aquest dispositiu no està autoritzat per a la prova.",
     TEST_PUSH_FAILED: "No s'ha pogut enviar la push de prova",
     "missing-family": "Cal entrar amb el PIN familiar",
     error: "No s'han pogut activar les notificacions",
@@ -2999,7 +3010,7 @@ export default function PublicApp() {
           </button>
         )}
 
-        {activeFamily && (pushStatus === "granted" || pushStatus === "test-sent") && (
+        {import.meta.env.VITE_PUSH_TEST_ENABLED === "true" && activeFamily && (pushStatus === "granted" || pushStatus === "test-sent") && (
           <button
             type="button"
             className="footer-link"

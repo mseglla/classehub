@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { eventsForClass } from "../utils/eventScope";
+import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Users } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { Card, SectionTitle } from "../components/LayoutComponents";
@@ -59,6 +60,8 @@ export default function AdminPage({ session }) {
   const [eventToDelete, setEventToDelete] = useState(null);
   const [editingEventId, setEditingEventId] = useState(null);
   const [showPastEvents, setShowPastEvents] = useState(false);
+  const publicationRequest = useRef(null);
+  const [pushPreferenceSaving, setPushPreferenceSaving] = useState(false);
   const [detailEventId, setDetailEventId] = useState(null);
   const [showEventFormModal, setShowEventFormModal] = useState(false);
   const [showPollFormModal, setShowPollFormModal] = useState(false);
@@ -86,7 +89,7 @@ export default function AdminPage({ session }) {
     (permission) => String(permission.class_id) === selectedClassId
   );
   const selectedClassRole = selectedClassPermission?.role || "delegate";
-  const canCreateSchoolEvents = selectedClassRole === "admin";
+  const canCreateSchoolEvents = selectedClassRole === "admin" && selectedClass?.school_id != null;
 
   async function copyPollPublicLink(poll) {
     if (!selectedClass?.slug) {
@@ -389,14 +392,14 @@ export default function AdminPage({ session }) {
     }
   }
 
-  async function loadAdminEvents(classId) {
+  async function loadAdminEvents(classId, schoolId = classes.find(
+    (item) => String(item.id) === String(classId)
+  )?.school_id) {
     if (!classId) return;
   
-    const { data, error } = await supabase
-      .from("ch_events")
-      .select("*")
-      .or(`class_id.eq.${Number(classId)},and(event_type.eq.escola,class_id.is.null)`)
-      .order("start_date");
+    const { data, error } = await eventsForClass(
+      supabase.from("ch_events").select("*"), classId, schoolId
+    ).order("start_date");
   
     if (error) {
       console.error(error);
@@ -1417,7 +1420,7 @@ PIN: ${family.access_pin}`;
 
       if (data?.length) {
         setSelectedClassId(String(data[0].id));
-        loadAdminEvents(data[0].id);
+        loadAdminEvents(data[0].id, data[0].school_id);
         loadAdminActionData(data[0].id);
         loadFamilies(data[0].id);
         loadAdminPolls(data[0].id);
@@ -1446,6 +1449,7 @@ PIN: ${family.access_pin}`;
   }
 
   function resetForm() {
+    publicationRequest.current = null;
     setTitle("");
     setEventType("classe");
     setStartDate("");
@@ -1475,12 +1479,42 @@ PIN: ${family.access_pin}`;
     setShowEventFormModal(true);
   }
 
+  async function sendPublicationRequest(body) {
+    const { data: { session: currentSession } } = await supabase.auth.getSession();
+    const response = await fetch("/api/event-publication", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${currentSession?.access_token || ""}`,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error("PUBLICATION_REQUEST_FAILED");
+  }
+
+  async function updatePushPreference(preference, enabled) {
+    const classId = selectedClass.id;
+    setPushPreferenceSaving(true);
+    setMessage("");
+    try {
+      await sendPublicationRequest({ classId: Number(classId), preference, enabled });
+      setClasses((current) => current.map((item) =>
+        item.id === classId ? { ...item, [preference]: enabled } : item
+      ));
+    } catch {
+      setMessage("No s'ha pogut desar la preferència de notificacions.");
+    } finally {
+      setPushPreferenceSaving(false);
+    }
+  }
+
   async function handleCreateEvent(event) {
     event.preventDefault();
+    if (saving) return;
     setMessage("");
 
     if (eventType === "escola" && !canCreateSchoolEvents) {
-      setMessage("Només un administrador pot crear esdeveniments d'escola.");
+      setMessage("Cal ser administrador d’una classe vinculada a una escola per publicar-hi avisos.");
       return;
     }
 
@@ -1517,98 +1551,33 @@ PIN: ${family.access_pin}`;
       details: description,
     };
     
-    const { data, error } = editingEventId
-  ? await supabase
-      .from("ch_events")
-      .update(payload)
-      .eq("id", editingEventId)
-      .select()
-  : await supabase
-      .from("ch_events")
-      .insert(payload)
-      .select();
-
-
-    setSaving(false);
-
-    if (error) {
-      console.error(error);
-      setSaving(false);
-
-      setMessage(
-        `Error: ${error.message} (${error.code || "No s'ha pogut crear d'esdeveniment"})`
-      );
-
+    try {
+      if (editingEventId) {
+        const { error } = await supabase.from("ch_events").update(payload).eq("id", editingEventId);
+        if (error) throw error;
+      } else {
+        const publication = {
+          classId: Number(selectedClassId),
+          event: payload,
+          publicationType,
+          closeDate,
+          familyIds: publicationType === "info" ? [] : activeFamilies.map((family) => Number(family.id)),
+        };
+        const content = JSON.stringify(publication);
+        if (publicationRequest.current?.content !== content) {
+          publicationRequest.current = { content, id: crypto.randomUUID() };
+        }
+        await sendPublicationRequest({ ...publication, requestId: publicationRequest.current.id });
+      }
+    } catch (error) {
+      setMessage(editingEventId
+        ? `No s'ha pogut actualitzar l'esdeveniment: ${error.message}`
+        : "No s'ha pogut confirmar la publicació. Torna-ho a provar.");
       return;
+    } finally {
+      setSaving(false);
     }
 
-    const savedEvent = data?.[0];
-
-    if (!editingEventId && publicationType !== "info" && savedEvent) {
-      const organizationType =
-        publicationType === "registration" ? "registration" : "attendance";
-
-      const organizationTitle =
-        publicationType === "registration"
-          ? `${title} - Inscripció`
-          : `${title} - Confirmació`;
-
-      const question =
-        publicationType === "registration"
-          ? "Qui s'hi apunta?"
-          : "Confirmes assistència?";
-
-      const { data: organizationData, error: organizationError } = await supabase
-        .from("ch_organizations")
-        .insert({
-          class_id: Number(selectedClassId),
-          title: organizationTitle,
-          description: description || null,
-          event_date: startDate,
-          location: location || null,
-          is_active: true,
-          is_important: false,
-          organization_type: organizationType,
-          question,
-          close_date: closeDate || null,
-          event_id: savedEvent.id,
-        })
-        .select()
-        .single();
-
-      if (organizationError) {
-        console.error(organizationError);
-        setSaving(false);
-        setMessage(
-          `S'ha creat l'esdeveniment, però no s'ha pogut crear l'acció vinculada: ${organizationError.message}`
-        );
-        await loadAdminEvents(selectedClassId);
-    await loadAdminActionData(selectedClassId);
-        return;
-      }
-
-      const participantsPayload = activeFamilies.map((family) => ({
-        organization_id: organizationData.id,
-        family_id: family.id,
-      }));
-
-      const { error: participantsError } = await supabase
-        .from("ch_organization_participants")
-        .insert(participantsPayload);
-
-      if (participantsError) {
-        console.error(participantsError);
-        setSaving(false);
-        setMessage(
-          `S'ha creat l'esdeveniment i l'acció, però no s'han pogut afegir les famílies: ${participantsError.message}`
-        );
-        await loadAdminEvents(selectedClassId);
-    await loadAdminActionData(selectedClassId);
-        return;
-      }
-    }
-
-    setSaving(false);
     resetForm();
     setMessage(
       editingEventId
@@ -1710,6 +1679,34 @@ PIN: ${family.access_pin}`;
                 : "Panell de gestió per a delegats"}
             </p>
           </div>
+
+          {selectedClass && (
+            <fieldset disabled={pushPreferenceSaving}>
+              <legend>Notificacions push</legend>
+              <div>
+                <label>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={selectedClass.push_new_events === true}
+                    onChange={(event) => updatePushPreference("push_new_events", event.target.checked)}
+                  />
+                  Avisos de nous esdeveniments
+                </label>
+              </div>
+              <div>
+                <label>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={selectedClass.push_day_before === true}
+                    onChange={(event) => updatePushPreference("push_day_before", event.target.checked)}
+                  />
+                  Recordatoris del dia abans
+                </label>
+              </div>
+            </fieldset>
+          )}
 
           <div className="admin-action-panel">
             <div className="admin-action-panel-header">
