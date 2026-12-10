@@ -5094,3 +5094,59 @@ body,
 .family-adoption-line > strong.family-adoption-active {
   color: #178052;
 }
+
+.agenda-day {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+}
+
+.agenda-day .agenda-day-heading {
+  margin: 0 0 10px;
+  color: #6b7280;
+  font-size: 0.85rem;
+  font-weight: 850;
+  line-height: 1.3;
+}
+
+.agenda-event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.agenda-event + .agenda-event {
+  border-top: 1px solid #e5e7eb;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.agenda-event .timeline-meta-row {
+  justify-content: flex-start;
+}
+
+.agenda-event h3 {
+  margin: 6px 0 0;
+  font-size: 0.96rem;
+  line-height: 1.25;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.clean-next-event .agenda-event h3 {
+  font-size: 1.22rem;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 760;
+}
+
+@media (min-width: 720px) {
+  .agenda-event {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: center;
+  }
+
+  .agenda-event .timeline-actions {
+    flex-wrap: wrap;
+  }
+}
