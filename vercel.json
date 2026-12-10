@@ -26,5 +26,27 @@
       "source": "/(.*)",
       "destination": "/"
     }
-  ]
+  ],
+  "functions": {
+    "api/push-schedule.mjs": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "push-day-before": {
+      "schedule": "0 21 * * *",
+      "timezone": "Europe/Madrid",
+      "function": "api/push-schedule"
+    },
+    "push-recovery": {
+      "schedule": "*/30 * * * *",
+      "timezone": "Europe/Madrid",
+      "function": "api/push-schedule"
+    }
+  }
 }

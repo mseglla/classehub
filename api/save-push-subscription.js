@@ -1,5 +1,7 @@
 const { createClient } = require("@supabase/supabase-js");
 const crypto = require("node:crypto");
+const { isPushSandbox, isVercelProduction } = require("./_lib/push-environment");
+const { isSupportedPushEndpoint } = require("./_lib/push-endpoint");
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -22,6 +24,10 @@ function getIpHash(req) {
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "METHOD_NOT_ALLOWED" });
+  }
+
+  if (!isVercelProduction() && !isPushSandbox()) {
+    return res.status(403).json({ error: "ISOLATED_ENVIRONMENT_REQUIRED" });
   }
 
   if (!supabaseUrl || !serviceRoleKey || !rateLimitSecret) {
@@ -91,7 +97,7 @@ module.exports = async function handler(req, res) {
 
     if (
       typeof endpoint !== "string" ||
-      !endpoint.startsWith("https://") ||
+      !isSupportedPushEndpoint(endpoint) ||
       endpoint.length > 2048 ||
       typeof p256dh !== "string" ||
       !/^[A-Za-z0-9_-]{80,120}$/.test(p256dh) ||
