@@ -23,6 +23,14 @@
   ],
   "rewrites": [
     {
+      "source": "/classe/:slug",
+      "destination": "/pwa/:slug.html"
+    },
+    {
+      "source": "/classe/:slug/alta",
+      "destination": "/pwa/:slug.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }

@@ -1,23 +1,12 @@
+import { legacyClass } from "../../pwa/classes.js";
+
 export function getPublicClassSlug() {
-  const parts = window.location.pathname.split("/").filter(Boolean);
-  const classIndex = parts.indexOf("classe");
+  const path = window.location.pathname;
+  const route = /^\/classe\/([^/]+)/.exec(path) || /^\/pwa\/([a-z0-9-]+)\.html$/.exec(path);
+  if (route) return route[1];
 
-  if (classIndex >= 0 && parts[classIndex + 1]) {
-    return parts[classIndex + 1];
-  }
-
-  if (parts.length === 0) {
-    const lastClass = window.localStorage.getItem("classehub-last-class");
-    if (lastClass) return lastClass;
-
-    // Existing Senglars sessions may predate the remembered class.
-    if (window.localStorage.getItem("classehub-family-pin-senglars") &&
-        !window.localStorage.getItem("classehub-family-pin-orenetes")) {
-      return "senglars";
-    }
-  }
-
-  return "orenetes";
+  // Legacy home-screen icons launch at /, even after visiting another class.
+  return legacyClass;
 }
 
 export function getFamilyAccessPin(slug) {
@@ -36,7 +25,6 @@ export function getFamilyAccessPin(slug) {
 export function saveFamilyAccessPin(slug, pin) {
   const storageKey = `classehub-family-pin-${slug}`;
   window.localStorage.setItem(storageKey, pin);
-  window.localStorage.setItem("classehub-last-class", slug);
 }
 
 export function clearFamilyAccessPin(slug) {

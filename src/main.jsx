@@ -1,3 +1,4 @@
+import { getClassWorker } from "./utils/classWorker.js";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
@@ -13,7 +14,7 @@ createRoot(document.getElementById("root")).render(
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch((error) => {
+    getClassWorker().catch((error) => {
       console.error("No s'ha pogut registrar el service worker:", error);
     });
   });

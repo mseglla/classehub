@@ -1,3 +1,4 @@
+import { getClassWorker } from "./classWorker.js";
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding)
@@ -53,7 +54,7 @@ export async function subscribeToPushNotifications({ classId, accessPin }) {
     };
   }
 
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await getClassWorker();
 
   const existingSubscription = await registration.pushManager.getSubscription();
 

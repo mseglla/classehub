@@ -1,3 +1,4 @@
+import { getClassWorker } from "../utils/classWorker.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -1797,7 +1798,7 @@ export default function PublicApp() {
       window.navigator.standalone === true;
 
     const dismissedInstallBanner =
-      window.localStorage.getItem("classehub-install-banner-dismissed") === "true";
+      window.localStorage.getItem(`classehub-install-banner-dismissed-${slug}`) === "true";
 
     if (!isStandalone && !dismissedInstallBanner) {
       setShowInstallBanner(true);
@@ -1831,7 +1832,7 @@ export default function PublicApp() {
       }
 
       try {
-        const registration = await navigator.serviceWorker.ready;
+        const registration = await getClassWorker();
         const subscription = await registration.pushManager.getSubscription();
         if (!cancelled) setPushSubscribed(Boolean(subscription));
       } catch (error) {
@@ -1843,7 +1844,7 @@ export default function PublicApp() {
     checkPushSubscription();
 
     const dismissed = window.localStorage.getItem(
-      "classehub-setup-guide-seen-v1"
+      `classehub-setup-guide-seen-v1-${slug}`
     ) === "true";
 
     if (!dismissed) {
@@ -1874,7 +1875,7 @@ export default function PublicApp() {
       if (!isPushSupported() || Notification.permission !== "granted") return;
 
       try {
-        const registration = await navigator.serviceWorker.ready;
+        const registration = await getClassWorker();
         const subscription = await registration.pushManager.getSubscription();
 
         if (!cancelled) setPushSubscribed(Boolean(subscription));
@@ -1891,10 +1892,10 @@ export default function PublicApp() {
   }, [showSetupGuide, activeFamilyFromPin?.id]);
 
   function closeSetupGuide() {
-    window.localStorage.setItem("classehub-setup-guide-seen-v1", "true");
+    window.localStorage.setItem(`classehub-setup-guide-seen-v1-${slug}`, "true");
     setShowSetupGuide(false);
     setShowInstallBanner(false);
-    window.localStorage.setItem("classehub-install-banner-dismissed", "true");
+    window.localStorage.setItem(`classehub-install-banner-dismissed-${slug}`, "true");
   }
 
   useEffect(() => {
@@ -2087,7 +2088,7 @@ export default function PublicApp() {
     setPushStatus("");
 
     try {
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await getClassWorker();
       const subscription = await registration.pushManager.getSubscription();
 
       if (!subscription) {
@@ -2570,7 +2571,7 @@ export default function PublicApp() {
 
       if (result.outcome === "accepted") {
         setShowInstallBanner(false);
-        window.localStorage.setItem("classehub-install-banner-dismissed", "true");
+        window.localStorage.setItem(`classehub-install-banner-dismissed-${slug}`, "true");
       }
 
       setInstallPromptEvent(null);
@@ -2582,7 +2583,7 @@ export default function PublicApp() {
 
   function dismissInstallBanner() {
     setShowInstallBanner(false);
-    window.localStorage.setItem("classehub-install-banner-dismissed", "true");
+    window.localStorage.setItem(`classehub-install-banner-dismissed-${slug}`, "true");
   }
 
   function showActionStatus(message) {
