@@ -10,7 +10,7 @@ import {
   PartyPopper,
   Vote,
 } from "lucide-react";
-import { loadClassFamilyData } from "../utils/classFamilyData";
+import { familyRequest } from "../utils/classFamilyData";
 import { supabase } from "../lib/supabase";
 import PollCard from "../components/public/PollCard";
 import RegistrationOrganizationCard from "../components/public/RegistrationOrganizationCard";
@@ -1594,22 +1594,22 @@ export default function PublicApp() {
 
   async function loadData(
     classData = classInfo,
-    pin = familyAccessPin,
-    familyId = activeFamilyFromPin?.id
+    pin = familyAccessPin
   ) {
     setError("");
 
-    const [familyDataRes, checklistStatusRes] = await Promise.all([
-      loadClassFamilyData(supabase, classData, pin, familyId),
-      supabase.rpc("get_checklist_item_status_with_pin", {
-        p_class_id: classData.id,
-        p_access_pin: pin,
-      }),
-    ]);
-    const loadError = familyDataRes.error || checklistStatusRes.error;
+    const familyDataRes = await familyRequest(classData.id, pin, "session");
+    const loadError = familyDataRes.error ||
+      (!familyDataRes.data?.viewer?.id && { code: "FAMILY_DATA_UNAVAILABLE" });
 
     if (loadError) {
-      console.error(loadError);
+      if (loadError.code === "INVALID_FAMILY_ACCESS") {
+        clearFamilyAccessPin(slug);
+        setFamilyAccessPin("");
+        setActiveFamilyFromPin(null);
+        setPinError("Aquest PIN no coincideix amb cap família de la classe.");
+        return;
+      }
       setError(loadError.code === "RATE_LIMITED"
         ? "S’han fet massa peticions. Espera uns minuts i torna-ho a provar."
         : "No s'han pogut carregar les dades.");
@@ -1630,8 +1630,9 @@ export default function PublicApp() {
     setOrganizationParticipants(participants);
     setOrganizationResponses(responses);
     setOrganizationRegistrations(registrations);
-    setChecklistItemStatus((checklistStatusRes.data || [])
+    setChecklistItemStatus((familyDataRes.data.statuses || [])
       .filter((status) => checklistIds.has(status.checklist_item_id)));
+    return familyDataRes.data.viewer;
   }
 
   async function submitFeedback(event) {
@@ -1765,22 +1766,8 @@ export default function PublicApp() {
 
       setLoading(true);
       try {
-        const { data, error } = await supabase.rpc("get_family_by_pin", {
-          p_class_id: classInfo.id,
-          p_access_pin: familyAccessPin,
-        });
-
-        const matchedFamily = data?.[0] || null;
-
-        if (error || !matchedFamily) {
-          clearFamilyAccessPin(slug);
-          setFamilyAccessPin("");
-          setActiveFamilyFromPin(null);
-          setPinError("El PIN guardat no és vàlid per aquesta classe. Torna’l a introduir.");
-          return;
-        }
-
-        await loadData(classInfo, familyAccessPin, matchedFamily.id);
+        const matchedFamily = await loadData(classInfo, familyAccessPin);
+        if (!matchedFamily) return;
         setActiveFamilyFromPin(matchedFamily);
         saveFamilyAccessPin(slug, familyAccessPin);
         setPinError("");
@@ -2140,19 +2127,8 @@ export default function PublicApp() {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc("get_family_by_pin", {
-        p_class_id: classInfo.id,
-        p_access_pin: cleanPin,
-      });
-
-      const matchedFamily = data?.[0] || null;
-
-      if (error || !matchedFamily) {
-        setPinError("Aquest PIN no coincideix amb cap família de la classe.");
-        return;
-      }
-
-      await loadData(classInfo, cleanPin, matchedFamily.id);
+      const matchedFamily = await loadData(classInfo, cleanPin);
+      if (!matchedFamily) return;
       setActiveFamilyFromPin(matchedFamily);
       saveFamilyAccessPin(slug, cleanPin);
       setFamilyAccessPin(cleanPin);
@@ -2243,9 +2219,7 @@ export default function PublicApp() {
     setPinChangeLoading(true);
     setPinChangeStatus("");
 
-    const { data, error } = await supabase.rpc("change_family_access_pin", {
-      p_class_id: classInfo.id,
-      p_current_pin: cleanCurrentPin,
+    const { data, error } = await familyRequest(classInfo.id, cleanCurrentPin, "changePin", {
       p_new_pin: cleanNewPin,
     });
 
@@ -2466,9 +2440,8 @@ export default function PublicApp() {
         return false;
       }
 
-      const registrationRequest = supabase.rpc("register_organization_with_pin", {
+      const registrationRequest = familyRequest(classInfo.id, familyAccessPin, "register", {
         p_organization_id: organizationId,
-        p_access_pin: familyAccessPin,
         p_adults_count: adultsCount,
         p_children_count: childrenCount,
         p_under3_count: under3Count,
@@ -2498,9 +2471,8 @@ export default function PublicApp() {
       return false;
     }
 
-    const responseRequest = supabase.rpc("respond_organization_with_pin", {
+    const responseRequest = familyRequest(classInfo.id, familyAccessPin, "respond", {
       p_organization_id: organizationId,
-      p_access_pin: familyAccessPin,
       p_response: response,
     });
 
@@ -2523,11 +2495,9 @@ export default function PublicApp() {
       return;
     }
 
-    const { error: checklistStatusError } = await supabase.rpc(
-      "set_checklist_item_status_with_pin",
+    const { error: checklistStatusError } = await familyRequest(
+      classInfo.id, familyAccessPin, "checklist",
       {
-        p_class_id: classInfo.id,
-        p_access_pin: familyAccessPin,
         p_checklist_item_id: checklistItemId,
         p_is_done: isDone,
       }
@@ -2607,10 +2577,9 @@ export default function PublicApp() {
       return false;
     }
 
-    const { error: voteError } = await supabase.rpc("vote_poll_with_pin_options", {
+    const { error: voteError } = await familyRequest(classInfo.id, familyAccessPin, "vote", {
       p_poll_id: pollId,
       p_option_ids: selectedOptionIds,
-      p_access_pin: familyAccessPin,
     });
 
     if (voteError) {

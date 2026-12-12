@@ -56,3 +56,33 @@ test("family data checks a dedicated limit before the PIN RPC and fails closed",
       : ["class_family_data"]));
   }
 });
+
+test("PIN endpoints keep their own quota and share the family budget with a trusted IP", async () => {
+  const limits = {};
+  runInNewContext(readFileSync("api/_lib/email-rate-limit.js", "utf8"), {
+    require, module: limits, process: { env: { VERCEL: "1", PUSH_RATE_LIMIT_SECRET: "fixture" } },
+  });
+  const calls = [];
+  const db = {
+    async rpc(name, args) {
+      assert.equal(name, "check_push_rate_limit");
+      calls.push(args);
+      return { data: args.p_action !== "class_family_data" };
+    },
+  };
+  const req = { headers: { "x-vercel-forwarded-for": "192.0.2.2" } };
+  for (const action of ["test", "subscribe", "pwa_usage", "welcome_email"]) {
+    assert.equal(await limits.exports.checkPinOperation(db, req, action), false);
+    const [specific, shared] = calls.splice(0);
+    assert.deepEqual([specific.p_action, shared.p_action], [action, "class_family_data"]);
+    assert.equal(specific.p_ip_hash, shared.p_ip_hash);
+    assert.match(shared.p_ip_hash, /^[0-9a-f]{64}$/);
+  }
+  await assert.rejects(limits.exports.checkPinOperation(db, { headers: {} }, "subscribe"), /MISSING_PLATFORM_IP/);
+  assert.equal(calls.length, 0);
+});
+
+test("family UI has no direct PIN RPC or legacy read dependency", () => {
+  const client = readFileSync("src/pages/PublicApp.jsx", "utf8") + readFileSync("src/utils/classFamilyData.js", "utf8");
+  assert.doesNotMatch(client, /\.rpc\(|get_public_families_for_class|get_public_class_data_with_pin/);
+});

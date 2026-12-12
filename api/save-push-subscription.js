@@ -1,25 +1,11 @@
 const { createClient } = require("@supabase/supabase-js");
-const crypto = require("node:crypto");
+const { checkPinOperation } = require("./_lib/email-rate-limit");
 const { isPushSandbox, isVercelProduction } = require("./_lib/push-environment");
 const { isSupportedPushEndpoint } = require("./_lib/push-endpoint");
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const rateLimitSecret = process.env.PUSH_RATE_LIMIT_SECRET;
-
-function getIpHash(req) {
-  const ip = String(
-    req.headers["x-vercel-forwarded-for"] ||
-    req.headers["x-real-ip"] ||
-    req.socket?.remoteAddress ||
-    "unknown"
-  ).split(",")[0].trim();
-
-  return crypto
-    .createHmac("sha256", rateLimitSecret)
-    .update(ip)
-    .digest("hex");
-}
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
@@ -55,16 +41,10 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "INVALID_FAMILY_ACCESS" });
     }
 
-    const { data: allowed, error: limitError } = await supabase.rpc(
-      "check_push_rate_limit",
-      {
-        p_action: "subscribe",
-        p_ip_hash: getIpHash(req),
-      }
-    );
-
-    if (limitError) {
-      console.error("Push rate limit error:", limitError);
+    let allowed;
+    try {
+      allowed = await checkPinOperation(supabase, req, "subscribe");
+    } catch {
       return res.status(503).json({ error: "RATE_LIMIT_UNAVAILABLE" });
     }
 

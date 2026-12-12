@@ -1,0 +1,39 @@
+name: classehub-phase2
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:17.6.1.147
+    environment:
+      POSTGRES_PASSWORD: ${DB_SECRET:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      JWT_EXP: 3600
+      POSTGRES_DB: postgres
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "listen_addresses=*"]
+    tmpfs:
+      - /var/lib/postgresql/data
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.195.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://auth:9999
+      GOTRUE_SITE_URL: http://auth:9999
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${DB_SECRET}@db:5432/postgres
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_SMTP_HOST: localhost
+      GOTRUE_SMTP_PORT: 1
+  rest:
+    image: public.ecr.aws/supabase/postgrest:v14.5
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${DB_SECRET}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+networks:
+  default:
+    internal: true
