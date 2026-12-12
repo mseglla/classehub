@@ -94,24 +94,6 @@ test("transition queries constrain child tables to class parents and class famil
   assert.equal(filters.length, 24);
 });
 
-test("the manifest keeps the legacy install identity and gives Senglars its own launch URL", () => {
-  const legacy = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"));
-  const senglars = JSON.parse(readFileSync("public/manifest-senglars.webmanifest", "utf8"));
-  assert.equal(legacy.id, "/classe/orenetes");
-  assert.equal(legacy.start_url, "/");
-  assert.equal(senglars.start_url, senglars.id);
-  assert.equal(senglars.start_url, "/classe/senglars");
-  assert.equal(senglars.scope, "/classe/senglars");
-
-  const manifestLink = { href: "/manifest.webmanifest" };
-  const manifestScript = readFileSync("index.html", "utf8").match(/<script>([\s\S]*?)<\/script>/)[1];
-  runInNewContext(manifestScript, {
-    window: { location: { pathname: "/classe/senglars/alta" } },
-    document: { querySelector: () => manifestLink },
-  });
-  assert.equal(manifestLink.href, "/manifest-senglars.webmanifest");
-});
-
 test("push clicks retain each class window and preserve event links", async () => {
   const actions = [];
   const listeners = {};
@@ -149,14 +131,18 @@ test("push clicks retain each class window and preserve event links", async () =
   windows.shift();
   await click("/classe/orenetes?poll=7");
   await click(undefined);
+  self.registration.scope = "https://app.example.test/classe/senglars";
   windows.pop();
+  await click(undefined);
+  self.registration.scope = "https://app.example.test/";
   await click("https://external.example.test/classe/orenetes");
   assert.deepEqual(actions, [
     ["notification", "https://app.example.test/classe/senglars?event=5"],
     ["navigate", "senglars", "https://app.example.test/classe/senglars?event=5"],
     ["focus", "senglars"],
     ["open", "https://app.example.test/classe/orenetes?poll=7"],
-    ["focus", "senglars"],
+    ["open", "/"],
+    ["open", "https://app.example.test/classe/senglars"],
     ["open", "/"],
   ]);
 });

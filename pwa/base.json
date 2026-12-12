@@ -1,10 +1,5 @@
 {
-  "name": "ClasseHub",
-  "short_name": "ClasseHub",
   "description": "Agenda i comunicació de la classe per a famílies i delegats.",
-  "id": "/classe/senglars",
-  "start_url": "/classe/senglars",
-  "scope": "/classe/senglars",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#2563eb",

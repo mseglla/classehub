@@ -69,7 +69,8 @@ function classNotificationUrl(value) {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const url = classNotificationUrl(event.notification.data?.url);
+  const url = classNotificationUrl(event.notification.data?.url) ||
+    classNotificationUrl(self.registration.scope);
 
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
@@ -86,7 +87,7 @@ self.addEventListener("notificationclick", (event) => {
       return self.clients.openWindow(url);
     }
 
-    const familyWindow = windows.find((client) => classNotificationUrl(client.url));
-    return familyWindow ? familyWindow.focus() : self.clients.openWindow("/");
+    // A legacy notification without a target must not focus another class.
+    return self.clients.openWindow("/");
   })());
 });

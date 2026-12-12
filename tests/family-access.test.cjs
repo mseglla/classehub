@@ -32,12 +32,17 @@ test("stores, reads and clears PINs independently on each class route", async (t
   assert.equal(getFamilyAccessPin(getPublicClassSlug()), "5678");
   window.location.search = "";
   assert.equal(getFamilyAccessPin("senglars"), "1234");
+  storage.set("classehub-last-class", "senglars");
+  window.location.pathname = "/";
+  assert.equal(getFamilyAccessPin(getPublicClassSlug()), "5678");
+  window.location.pathname = "/classe/senglars";
+  assert.equal(getFamilyAccessPin(getPublicClassSlug()), "1234");
   clearFamilyAccessPin("senglars");
   assert.equal(getFamilyAccessPin("orenetes"), "5678");
   assert.equal(getFamilyAccessPin("senglars"), "");
   storage.set("classehub-last-class", "senglars");
   window.location.pathname = "/";
-  assert.equal(getPublicClassSlug(), "senglars");
+  assert.equal(getPublicClassSlug(), "orenetes");
   window.location.pathname = "/classe/orenetes";
   assert.equal(getPublicClassSlug(), "orenetes");
 });
