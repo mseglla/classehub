@@ -2,33 +2,7 @@
 -- Use a separate, disposable PostgreSQL cluster.
 create role anon;
 create role service_role;
-create table public.ch_push_security_attempts (
-  id bigint generated always as identity primary key,
-  action text not null,
-  ip_hash text not null,
-  created_at timestamptz not null default now()
-);
-
-create index on public.ch_push_security_attempts (action, ip_hash, created_at desc);
-
--- Fixture only. Deliberately give each legacy action different behavior so
--- the test detects replacements, changes in dispatch, and quota sharing.
-create function public.check_push_rate_limit(p_action text, p_ip_hash text)
-returns boolean language plpgsql security definer set search_path = public as $$
-declare
-  quota integer := case p_action when 'subscribe' then 5 when 'test' then 3
-    when 'pwa_usage' then 10 when 'welcome_email' then 3 when 'access_email' then 3 end;
-begin
-  if quota is null or p_ip_hash is null or p_ip_hash !~ '^[a-fA-F0-9]{64}$' then return false; end if;
-  if (select count(*) from public.ch_push_security_attempts
-    where action = p_action and ip_hash = p_ip_hash and created_at > now() - interval '10 minutes') >= quota then
-    return false;
-  end if;
-  insert into public.ch_push_security_attempts (action, ip_hash) values (p_action, p_ip_hash);
-  return true;
-end;
-$$;
-revoke all on function public.check_push_rate_limit(text, text) from public;
+\ir limiter-original.sql
 grant execute on function public.check_push_rate_limit(text, text) to service_role, anon;
 
 create temporary table original_limiter as

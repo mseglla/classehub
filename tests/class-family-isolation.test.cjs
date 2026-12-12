@@ -4,7 +4,7 @@ const test = require("node:test");
 const { runInNewContext } = require("node:vm");
 
 test("class data uses the protected API and never falls back on a denied or throttled request", async (t) => {
-  const { loadClassFamilyData } = await import("../src/utils/classFamilyData.js");
+  const { familyRequest } = await import("../src/utils/classFamilyData.js");
   const calls = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const { pin } = JSON.parse(options.body);
@@ -13,85 +13,26 @@ test("class data uses the protected API and never falls back on a denied or thro
     if (pin === "3333") return Response.json({ error: "RATE_LIMITED" }, { status: 429 });
     return Response.json({ data: { families: [{ id: 21 }], events: [{ id: 22 }] } });
   });
-  const db = { from() { assert.fail("Unexpected direct table read"); } };
 
-  assert.equal((await loadClassFamilyData(db, { id: 2 }, "1111")).error.code, "INVALID_FAMILY_ACCESS");
-  assert.equal((await loadClassFamilyData(db, { id: 2 }, "3333")).error.code, "RATE_LIMITED");
-  assert.deepEqual((await loadClassFamilyData(db, { id: 2 }, "2222")).data.families, [{ id: 21 }]);
+  assert.equal((await familyRequest(2, "1111")).error.code, "INVALID_FAMILY_ACCESS");
+  assert.equal((await familyRequest(2, "3333")).error.code, "RATE_LIMITED");
+  assert.deepEqual((await familyRequest(2, "2222")).data.families, [{ id: 21 }]);
   assert.deepEqual(calls, ["1111", "3333", "2222"].map((pin) =>
     ["/api/class-family-data", "POST", { classId: 2, pin }]));
 });
 
-test("transition queries constrain child tables to class parents and class families", async (t) => {
-  const { loadClassFamilyData } = await import("../src/utils/classFamilyData.js");
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ error: "FAMILY_DATA_RPC_NOT_INSTALLED" }, { status: 501 }));
-  const tables = {
-    ch_events: { key: "class_id", rows: [{ id: 20, class_id: 1 }, { id: 21, class_id: 2 }] },
-    ch_polls: { key: "class_id", rows: [{ id: 30, class_id: 1, ch_poll_options: [{ id: 50 }] },
-      { id: 31, class_id: 2, ch_poll_options: [{ id: 51 }] }] },
-    ch_organizations: { key: "class_id", rows: [{ id: 40, class_id: 1 }, { id: 41, class_id: 2 }] },
-    ch_checklist_items: { key: "event_id", rows: [{ event_id: 20 }, { event_id: 21 }] },
-    ch_poll_votes: { key: "poll_id", rows: [{ poll_id: 30, family_id: 10, option_id: 50 },
-      { poll_id: 31, family_id: 11, option_id: 51 }, { poll_id: 31, family_id: 10, option_id: 51 },
-      { poll_id: 31, family_id: 11, option_id: 50 }] },
-  };
-  for (const suffix of ["participants", "responses", "registrations"]) {
-    tables["ch_organization_" + suffix] = {
-      key: "organization_id",
-      rows: [{ organization_id: 40, family_id: 10 },
-        { organization_id: 41, family_id: 11 }, { organization_id: 41, family_id: 10 }],
-    };
-  }
-  const filters = [];
-  const db = {
-    async rpc(name, args) {
-      assert.equal(name, "get_public_families_for_class");
-      return { data: [{ id: 9 + args.p_class_id }] };
-    },
-    from(name) {
-      const table = tables[name];
-      let rows = table.rows;
-      const scope = new Set();
-      return {
-        select() { return this; },
-        order() { return this; },
-        or(filter) {
-          const classId = Number(filter.match(/class_id\.eq\.(\d+)/)[1]);
-          return this.eq("class_id", classId);
-        },
-        eq(key, value) {
-          if (key === "is_active") return this;
-          return this.in(key, [value]);
-        },
-        in(key, ids) {
-          assert.ok(key === table.key || key === "family_id");
-          scope.add(key);
-          filters.push([name, key, ids]);
-          rows = rows.filter((row) => ids.includes(row[key]));
-          return this;
-        },
-        then(resolve) {
-          assert.ok(scope.has(table.key), `Unscoped query for ${name}`);
-          if (table.rows[0].family_id) assert.ok(scope.has("family_id"));
-          resolve({ data: rows });
-        },
-      };
-    },
-  };
-  for (const classId of [1, 2]) {
-    const { data } = await loadClassFamilyData(db, { id: classId }, "mock");
-    assert.deepEqual(data.checklist, [{ event_id: 19 + classId }]);
-    assert.deepEqual(data.votes, [{ poll_id: 29 + classId, family_id: 9 + classId, option_id: 49 + classId }]);
-    for (const key of ["participants", "responses", "registrations"]) {
-      assert.deepEqual(data[key], [{
-        organization_id: 39 + classId,
-        family_id: 9 + classId,
-        ...(key === "registrations" && { comment: null }),
-      }]);
-    }
-  }
-  assert.equal(filters.length, 24);
+test("missing RPC, unavailable server and invalid JSON never enable direct reads", async t => {
+  const { familyRequest } = await import("../src/utils/classFamilyData.js");
+  const responses = [
+    Response.json({ error: "FAMILY_DATA_RPC_NOT_INSTALLED" }, { status: 501 }),
+    new Response("unavailable", { status: 503 }), new Response("bad json"),
+  ];
+  t.mock.method(globalThis, "fetch", async () => {
+    if (!responses.length) throw new Error("offline");
+    return responses.shift();
+  });
+  for (let i = 0; i < 4; i++) assert.ok((await familyRequest(2, "1234")).error);
+  assert.doesNotMatch(readFileSync("src/utils/classFamilyData.js", "utf8"), /\.(rpc|from)\(/);
 });
 
 test("push clicks retain each class window and preserve event links", async () => {
@@ -174,7 +115,7 @@ test("test push resolves its class URL from the authorized subscription class", 
   const mocks = {
     "@supabase/supabase-js": { createClient: () => db },
     "web-push": { async sendNotification(_, payload) { notifications.push(JSON.parse(payload)); } },
-    "node:crypto": require("node:crypto"),
+    "./_lib/email-rate-limit": { checkPinOperation: async () => true },
     "./_lib/push-environment": { isPushSandbox: () => true },
     "./_lib/push-endpoint": require("../api/_lib/push-endpoint"),
   };
