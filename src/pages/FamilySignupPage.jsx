@@ -1,17 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AppCard, FormField, PrimaryButton, ProgressDots, SecondaryButton } from "../components/ui";
 import { supabase } from "../lib/supabase";
-
-function getSlug() {
-  const parts = window.location.pathname.split("/").filter(Boolean);
-  const classIndex = parts.indexOf("classe");
-  if (classIndex >= 0 && parts[classIndex + 1]) return parts[classIndex + 1];
-  return "orenetes";
-}
-
-function saveFamilyAccessPin(slug, pin) {
-  window.localStorage.setItem(`classehub-family-pin-${slug}`, pin);
-}
+import { getPublicClassSlug, saveFamilyAccessPin } from "../utils/familyAccess";
 
 function isValidEmail(value) {
   if (!value) return true;
@@ -49,7 +39,7 @@ const steps = [
 ];
 
 export default function FamilySignupPage() {
-  const [slug] = useState(getSlug());
+  const [slug] = useState(getPublicClassSlug);
   const [currentStep, setCurrentStep] = useState(0);
   const [message, setMessage] = useState("");
   const [submitStatus, setSubmitStatus] = useState("");
@@ -59,7 +49,7 @@ export default function FamilySignupPage() {
   const [showSecondContact, setShowSecondContact] = useState(false);
   const [signupClasses, setSignupClasses] = useState([]);
   const [showClassSwitcher, setShowClassSwitcher] = useState(false);
-  const [classesLoading, setClassesLoading] = useState(false);
+  const [classesLoading, setClassesLoading] = useState(true);
   const [formData, setFormData] = useState({
     childName: "",
     birthDate: "",
@@ -73,98 +63,16 @@ export default function FamilySignupPage() {
 
   const selectedClass = signupClasses.find((classItem) => classItem.slug === slug);
   const className =
-    selectedClass?.name || (slug === "orenetes" ? "Orenetes" : slug);
+    selectedClass?.name || slug.charAt(0).toUpperCase() + slug.slice(1);
+  const schoolYear = selectedClass?.school_year;
   const step = steps[currentStep];
   const classUrl = `/classe/${slug}`;
   const todayIso = new Date().toISOString().slice(0, 10);
 
-
   useEffect(() => {
     let isMounted = true;
 
     async function loadSignupClasses() {
-      const { data, error } = await supabase.rpc(
-        "get_public_signup_classes_for_class",
-        {
-          p_class_slug: slug,
-        }
-      );
-
-      if (!isMounted) return;
-
-      if (error) {
-        console.error(error);
-        return;
-      }
-
-      setSignupClasses(Array.isArray(data) ? data : []);
-    }
-
-    loadSignupClasses();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [slug]);
-
-  function changeSignupClass(classSlug) {
-    if (!classSlug || classSlug === slug) {
-      setShowClassSwitcher(false);
-      return;
-    }
-
-    window.location.href = `/classe/${classSlug}/alta`;
-  }
-
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadSignupClasses() {
-      setClassesLoading(true);
-
-      const { data, error } = await supabase.rpc(
-        "get_public_signup_classes_for_class",
-        {
-          p_class_slug: slug,
-        }
-      );
-
-      if (!isMounted) return;
-
-      setClassesLoading(false);
-
-      if (error) {
-        console.error(error);
-        return;
-      }
-
-      setSignupClasses(Array.isArray(data) ? data : []);
-    }
-
-    loadSignupClasses();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [slug]);
-
-  function changeSignupClass(classSlug) {
-    if (!classSlug || classSlug === slug) {
-      setShowClassSwitcher(false);
-      return;
-    }
-
-    window.location.href = `/classe/${classSlug}/alta`;
-  }
-
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadSignupClasses() {
-      setClassesLoading(true);
-
       const { data, error } = await supabase.rpc(
         "get_public_signup_classes_for_class",
         {
@@ -327,6 +235,8 @@ export default function FamilySignupPage() {
   async function submitSignup(event) {
     event.preventDefault();
 
+    if (step.id !== "review" || saving || !schoolYear) return;
+
     if (!formData.childName.trim() || !formData.birthDate || !formData.adultName.trim()) {
       setMessage("Revisa les dades obligatòries abans de continuar.");
       return;
@@ -475,42 +385,49 @@ export default function FamilySignupPage() {
           </div>
         </header>
 
-        {signupClasses.length > 1 && (
-          <div className="ch-signup-class-switcher">
-            <div>
-              <span>Alta a</span>
-              <strong>
-                {className}
-                {selectedClass?.school_year ? ` · ${selectedClass.school_year}` : ""}
-              </strong>
-            </div>
+        <div className="ch-signup-class-switcher">
+          <div>
+            <span>Alta a</span>
+            <strong>
+              {className}
+              {schoolYear && ` · Curs ${schoolYear}`}
+            </strong>
+            {!schoolYear && (
+              <span role="status">
+                {classesLoading
+                  ? "Carregant el curs…"
+                  : "No s’ha pogut confirmar el curs. Recarrega la pàgina per tornar-ho a provar."}
+              </span>
+            )}
+          </div>
 
+          {signupClasses.length > 1 && (
             <button
               type="button"
               onClick={() => setShowClassSwitcher((value) => !value)}
             >
               {showClassSwitcher ? "Tancar" : "Canviar"}
             </button>
+          )}
 
-            {showClassSwitcher && (
-              <div className="ch-signup-class-list">
-                {signupClasses.map((classItem) => (
-                  <button
-                    key={classItem.id}
-                    type="button"
-                    className={classItem.slug === slug ? "is-selected" : ""}
-                    onClick={() => changeSignupClass(classItem.slug)}
-                  >
-                    <strong>{classItem.name}</strong>
-                    <span>
-                      {classItem.slug === slug ? "Actual" : classItem.school_year}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+          {showClassSwitcher && (
+            <div className="ch-signup-class-list">
+              {signupClasses.map((classItem) => (
+                <button
+                  key={classItem.id}
+                  type="button"
+                  className={classItem.slug === slug ? "is-selected" : ""}
+                  onClick={() => changeSignupClass(classItem.slug)}
+                >
+                  <strong>{classItem.name}</strong>
+                  <span>
+                    {classItem.slug === slug ? "Actual" : classItem.school_year}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         <ProgressDots steps={steps.length} currentStep={currentStep} />
 
@@ -664,6 +581,11 @@ export default function FamilySignupPage() {
           {step.id === "review" && (
             <div className="ch-signup-review">
               <div>
+                <span>Classe i curs</span>
+                <strong>{schoolYear ? `${className} · ${schoolYear}` : className}</strong>
+              </div>
+
+              <div>
                 <span>Infant</span>
                 <strong>{formData.childName || "—"}</strong>
               </div>
@@ -750,7 +672,7 @@ export default function FamilySignupPage() {
                 <PrimaryButton
                   key="create-pin"
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || !schoolYear}
                 >
                   {saving ? "Creant PIN..." : "Crear PIN familiar"}
                 </PrimaryButton>

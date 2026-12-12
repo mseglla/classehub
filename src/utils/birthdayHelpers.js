@@ -22,7 +22,7 @@ export const birthdayPeriods = [
 export function getBirthdayMonthDay(birthDate) {
   if (!birthDate) return null;
 
-  const [, month, day] = birthDate.split("-").map(Number);
+  const [month, day] = birthDate.split("-").slice(-2).map(Number);
 
   if (!month || !day) return null;
 
@@ -34,7 +34,7 @@ export function formatBirthdayDate(birthDate) {
 
   if (!monthDay) return "";
 
-  const date = new Date(2026, monthDay.month - 1, monthDay.day);
+  const date = new Date(2024, monthDay.month - 1, monthDay.day);
 
   return date.toLocaleDateString("ca-ES", {
     day: "numeric",
