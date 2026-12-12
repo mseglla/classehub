@@ -166,7 +166,10 @@ module.exports = async function handler(req, res) {
   }
 
   const familyIds = Array.from(
-    new Set((contacts || []).map((contact) => contact.family_id).filter(Boolean))
+    new Set((contacts || [])
+      .filter((contact) => contact.email?.toLowerCase() === cleanEmail)
+      .map((contact) => contact.family_id)
+      .filter(Boolean))
   );
 
   if (familyIds.length === 0) {

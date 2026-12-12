@@ -1,12 +1,3 @@
-
-const familyHelpWhatsappUrl = [
-  "https://",
-  "wa",
-  ".me",
-  "/34607931880",
-  "?text=Hola%2C%20tinc%20problemes%20per%20accedir%20a%20ClasseHub%20Orenetes",
-].join("");
-
 export default function FamilyPinAccessScreen({
   displayClassName,
   displaySchoolYear,
@@ -21,8 +12,11 @@ export default function FamilyPinAccessScreen({
   showAccessEmailForm,
   setShowAccessEmailForm,
   onRequestAccessLink,
-  signupUrl = "/classe/orenetes/alta",
+  signupUrl,
 }) {
+  const helpMessage = `Hola, tinc problemes per accedir a ClasseHub ${displayClassName}`;
+  const familyHelpWhatsappUrl = `https://wa.me/34607931880?text=${encodeURIComponent(helpMessage)}`;
+
   return (
     <main className="family-access-page">
       <section className="family-access-card">

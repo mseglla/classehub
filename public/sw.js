@@ -44,33 +44,49 @@ self.addEventListener("push", (event) => {
     badge: "/icons/icon-192.png",
     ...(typeof data.tag === "string" && { tag: data.tag }),
     data: {
-      url: data.url || "/classe/orenetes",
+      url: classNotificationUrl(data.url),
     },
   };
 
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+function classNotificationUrl(value) {
+  if (typeof value !== "string") return null;
+
+  try {
+    const url = new URL(value, self.location.origin);
+    if (url.origin === self.location.origin && /^\/classe\/[^/]+\/?$/.test(url.pathname)) {
+      return url.href;
+    }
+  } catch {
+    // Un enllaç invàlid es tracta com una notificació sense destinació.
+  }
+
+  return null;
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const url = event.notification.data?.url || "/classe/orenetes";
+  const url = classNotificationUrl(event.notification.data?.url);
 
-  event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ("focus" in client) {
-          return client.navigate(url).then((windowClient) =>
-            windowClient ? windowClient.focus() : clients.openWindow(url)
-          );
-        }
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+
+    if (url) {
+      const target = new URL(url);
+      const sameClass = windows.find((client) =>
+        new URL(client.url).pathname.replace(/\/$/, "") === target.pathname.replace(/\/$/, "")
+      );
+      if (sameClass) {
+        const windowClient = sameClass.url === url ? sameClass : await sameClass.navigate(url);
+        if (windowClient) return windowClient.focus();
       }
+      return self.clients.openWindow(url);
+    }
 
-      if (clients.openWindow) {
-        return clients.openWindow(url);
-      }
-
-      return null;
-    })
-  );
+    const familyWindow = windows.find((client) => classNotificationUrl(client.url));
+    return familyWindow ? familyWindow.focus() : self.clients.openWindow("/");
+  })());
 });

@@ -1,4 +1,3 @@
-import { eventsForClass } from "../utils/eventScope";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -10,6 +9,7 @@ import {
   PartyPopper,
   Vote,
 } from "lucide-react";
+import { loadClassFamilyData } from "../utils/classFamilyData";
 import { supabase } from "../lib/supabase";
 import PollCard from "../components/public/PollCard";
 import RegistrationOrganizationCard from "../components/public/RegistrationOrganizationCard";
@@ -1485,7 +1485,7 @@ function RegistrationOrganizationModal({
 }
 
 export default function PublicApp() {
-  const [slug] = useState(getPublicClassSlug());
+  const [slug] = useState(getPublicClassSlug);
   const [classInfo, setClassInfo] = useState(null);
   const [families, setFamilies] = useState([]);
   const [events, setEvents] = useState([]);
@@ -1509,7 +1509,6 @@ export default function PublicApp() {
   const directPollId = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const pollParam = params.get("poll");
-    const orgParam = params.get("org");
     const parsedPollId = Number(pollParam);
 
     return Number.isFinite(parsedPollId) && parsedPollId > 0
@@ -1575,107 +1574,63 @@ export default function PublicApp() {
     });
   }
 
-  async function loadData({ showLoading = true } = {}) {
-    if (showLoading) {
-      setLoading(true);
-    }
-
-    setError("");
-
-    const { data: classData, error: classError } = await supabase
+  async function loadClass() {
+    const { data, error: classError } = await supabase
       .from("ch_classes")
-      .select("*")
+      .select("id, slug, name, school_year, school_id")
       .eq("slug", slug)
       .eq("is_active", true)
       .single();
 
-    if (classError || !classData) {
+    if (classError || !data) {
       setError("No s'ha trobat aquesta classe.");
-      setLoading(false);
-      return;
-    }
-
-    setClassInfo(classData);
-
-    const classId = classData.id;
-
-    const [
-      familiesRes,
-      eventsRes,
-      checklistRes,
-      pollsRes,
-      votesRes,
-      orgsRes,
-      participantsRes,
-      responsesRes,
-      registrationsRes,
-      checklistStatusRes,
-    ] = await Promise.all([
-      supabase.rpc("get_public_families_for_class", {
-        p_class_id: classId,
-      }),
-      eventsForClass(supabase.from("ch_events").select("*"), classId, classData.school_id)
-        .order("start_date"),
-      supabase
-        .from("ch_checklist_items")
-        .select("*")
-        .order("event_id", { ascending: true })
-        .order("sort_order", { ascending: true })
-        .order("id", { ascending: true }),
-      supabase
-        .from("ch_polls")
-        .select("*, ch_poll_options(*)")
-        .eq("class_id", classId)
-        .eq("is_active", true)
-        .order("close_date"),
-      supabase.from("ch_poll_votes").select("*"),
-      supabase
-        .from("ch_organizations")
-        .select("*")
-        .eq("class_id", classId)
-        .eq("is_active", true)
-        .order("event_date"),
-      supabase.from("ch_organization_participants").select("*"),
-      supabase.from("ch_organization_responses").select("*"),
-      supabase.from("ch_organization_registrations").select("*"),
-      familyAccessPin
-        ? supabase.rpc("get_checklist_item_status_with_pin", {
-            p_class_id: classId,
-            p_access_pin: familyAccessPin,
-          })
-        : Promise.resolve({ data: [], error: null }),
-    ]);
-
-    const firstError = [
-      familiesRes,
-      eventsRes,
-      checklistRes,
-      pollsRes,
-      votesRes,
-      orgsRes,
-      participantsRes,
-      responsesRes,
-      registrationsRes,
-      checklistStatusRes,
-    ].find((response) => response.error)?.error;
-
-    if (firstError) {
-      console.error(firstError);
-      setError("No s'han pogut carregar les dades.");
     } else {
-      setFamilies(familiesRes.data || []);
-      setEvents(eventsRes.data || []);
-      setChecklist(checklistRes.data || []);
-      setPolls(pollsRes.data || []);
-      setVotes(votesRes.data || []);
-      setOrganizations(orgsRes.data || []);
-      setOrganizationParticipants(participantsRes.data || []);
-      setOrganizationResponses(responsesRes.data || []);
-      setOrganizationRegistrations(registrationsRes.data || []);
-      setChecklistItemStatus(checklistStatusRes.data || []);
+      setClassInfo(data);
     }
 
     setLoading(false);
+  }
+
+  async function loadData(
+    classData = classInfo,
+    pin = familyAccessPin,
+    familyId = activeFamilyFromPin?.id
+  ) {
+    setError("");
+
+    const [familyDataRes, checklistStatusRes] = await Promise.all([
+      loadClassFamilyData(supabase, classData, pin, familyId),
+      supabase.rpc("get_checklist_item_status_with_pin", {
+        p_class_id: classData.id,
+        p_access_pin: pin,
+      }),
+    ]);
+    const loadError = familyDataRes.error || checklistStatusRes.error;
+
+    if (loadError) {
+      console.error(loadError);
+      setError(loadError.code === "RATE_LIMITED"
+        ? "S’han fet massa peticions. Espera uns minuts i torna-ho a provar."
+        : "No s'han pogut carregar les dades.");
+      return;
+    }
+
+    const {
+      families, events, checklist, polls, organizations,
+      votes, participants, responses, registrations,
+    } = familyDataRes.data;
+    const checklistIds = new Set(checklist.map((item) => item.id));
+    setFamilies(families);
+    setEvents(events);
+    setChecklist(checklist);
+    setPolls(polls);
+    setVotes(votes);
+    setOrganizations(organizations);
+    setOrganizationParticipants(participants);
+    setOrganizationResponses(responses);
+    setOrganizationRegistrations(registrations);
+    setChecklistItemStatus((checklistStatusRes.data || [])
+      .filter((status) => checklistIds.has(status.checklist_item_id)));
   }
 
   async function submitFeedback(event) {
@@ -1800,30 +1755,37 @@ export default function PublicApp() {
   ]);
 
   useEffect(() => {
-    loadData();
+    loadClass();
   }, [slug]);
 
   useEffect(() => {
     async function loadFamilyFromSavedPin() {
       if (!classInfo?.id || !familyAccessPin || activeFamilyFromPin) return;
 
-      const { data, error } = await supabase.rpc("get_family_by_pin", {
-        p_class_id: classInfo.id,
-        p_access_pin: familyAccessPin,
-      });
+      setLoading(true);
+      try {
+        const { data, error } = await supabase.rpc("get_family_by_pin", {
+          p_class_id: classInfo.id,
+          p_access_pin: familyAccessPin,
+        });
 
-      const matchedFamily = data?.[0] || null;
+        const matchedFamily = data?.[0] || null;
 
-      if (error || !matchedFamily) {
-        clearFamilyAccessPin(slug);
-        setFamilyAccessPin("");
-        setActiveFamilyFromPin(null);
+        if (error || !matchedFamily) {
+          clearFamilyAccessPin(slug);
+          setFamilyAccessPin("");
+          setActiveFamilyFromPin(null);
+          setPinError("El PIN guardat no és vàlid per aquesta classe. Torna’l a introduir.");
+          return;
+        }
+
+        await loadData(classInfo, familyAccessPin, matchedFamily.id);
+        setActiveFamilyFromPin(matchedFamily);
+        saveFamilyAccessPin(slug, familyAccessPin);
         setPinError("");
-        return;
+      } finally {
+        setLoading(false);
       }
-
-      setActiveFamilyFromPin(matchedFamily);
-      setPinError("");
     }
 
     loadFamilyFromSavedPin();
@@ -2175,23 +2137,29 @@ export default function PublicApp() {
       return;
     }
 
-    const { data, error } = await supabase.rpc("get_family_by_pin", {
-      p_class_id: classInfo.id,
-      p_access_pin: cleanPin,
-    });
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.rpc("get_family_by_pin", {
+        p_class_id: classInfo.id,
+        p_access_pin: cleanPin,
+      });
 
-    const matchedFamily = data?.[0] || null;
+      const matchedFamily = data?.[0] || null;
 
-    if (error || !matchedFamily) {
-      setPinError("Aquest PIN no coincideix amb cap família de la classe.");
-      return;
+      if (error || !matchedFamily) {
+        setPinError("Aquest PIN no coincideix amb cap família de la classe.");
+        return;
+      }
+
+      await loadData(classInfo, cleanPin, matchedFamily.id);
+      setActiveFamilyFromPin(matchedFamily);
+      saveFamilyAccessPin(slug, cleanPin);
+      setFamilyAccessPin(cleanPin);
+      setPinInput("");
+      setPinError("");
+    } finally {
+      setLoading(false);
     }
-
-    setActiveFamilyFromPin(matchedFamily);
-    saveFamilyAccessPin(slug, cleanPin);
-    setFamilyAccessPin(cleanPin);
-    setPinInput("");
-    setPinError("");
   }
 
   async function requestFamilyAccessLink(event) {
@@ -2348,7 +2316,7 @@ export default function PublicApp() {
 
   const displayClassName = classInfo?.name
     ? classInfo.name.charAt(0).toUpperCase() + classInfo.name.slice(1)
-    : "Orenetes";
+    : slug.charAt(0).toUpperCase() + slug.slice(1);
 
   const displaySchoolYear = classInfo?.school_year || "";
   const agendaTitle = displayClassName.match(/^[AEIOUÀÈÉÍÒÓÚH]/i)
@@ -2454,7 +2422,7 @@ export default function PublicApp() {
       birthdayPeriods.map((period) => {
         const periodFamilies = families
           .filter((family) => {
-            const birthday = getBirthdayMonthDay(family.child_birth_date);
+            const birthday = getBirthdayMonthDay(family.birthday_month_day || family.child_birth_date);
             return (
               birthday &&
               birthday.month >= period.startMonth &&
@@ -2462,8 +2430,8 @@ export default function PublicApp() {
             );
           })
           .sort((a, b) => {
-            const birthdayA = getBirthdayMonthDay(a.child_birth_date);
-            const birthdayB = getBirthdayMonthDay(b.child_birth_date);
+            const birthdayA = getBirthdayMonthDay(a.birthday_month_day || a.child_birth_date);
+            const birthdayB = getBirthdayMonthDay(b.birthday_month_day || b.child_birth_date);
 
             return (
               birthdayA.month - birthdayB.month ||
@@ -2481,7 +2449,7 @@ export default function PublicApp() {
   );
 
   const familiesWithoutBirthday = families
-    .filter((family) => !getBirthdayMonthDay(family.child_birth_date))
+    .filter((family) => !getBirthdayMonthDay(family.birthday_month_day || family.child_birth_date))
     .sort((a, b) => a.student_name.localeCompare(b.student_name));
 
     async function handleOrganizationRegistration(
@@ -2492,7 +2460,7 @@ export default function PublicApp() {
       under3Count,
       comment
     ) {
-      if (!familyAccessPin) {
+      if (!familyAccessPin || familyId !== activeFamily?.id || !organizations.some((item) => item.id === organizationId)) {
         alert("Cal accedir amb el PIN familiar per guardar la inscripció.");
         return false;
       }
@@ -2514,7 +2482,7 @@ export default function PublicApp() {
         return false;
       }
     
-      await loadData({ showLoading: false });
+      await loadData();
       showActionStatus("Inscripció guardada correctament.");
       return true;
     }
@@ -2524,7 +2492,7 @@ export default function PublicApp() {
     response,
     successMessage = "Confirmació guardada correctament."
   ) {
-    if (!familyAccessPin) {
+    if (!familyAccessPin || familyId !== activeFamily?.id || !organizations.some((item) => item.id === organizationId)) {
       alert("Cal accedir amb el PIN familiar per guardar la resposta.");
       return false;
     }
@@ -2543,14 +2511,14 @@ export default function PublicApp() {
       return false;
     }
 
-    await loadData({ showLoading: false });
+    await loadData();
     showActionStatus(successMessage);
     return true;
   }
 
   async function handleToggleChecklistItem(checklistItemId, isDone) {
-    if (!familyAccessPin || !classInfo?.id) {
-      alert("Cal accedir amb el PIN familiar per guardar la llista.");
+    if (!familyAccessPin || !classInfo?.id ||
+        !checklist.some((item) => item.id === checklistItemId)) {
       return;
     }
 
@@ -2626,12 +2594,17 @@ export default function PublicApp() {
   }
 
   async function handleVote(pollId, optionIds) {
-    if (!familyAccessPin) {
+    const poll = polls.find((item) => item.id === pollId);
+    if (!familyAccessPin || !poll) {
       alert("Cal accedir amb el PIN familiar per votar.");
       return false;
     }
 
     const selectedOptionIds = Array.isArray(optionIds) ? optionIds : [optionIds];
+    const allowedOptions = new Set((poll.ch_poll_options || []).map((option) => option.id));
+    if (!selectedOptionIds.length || selectedOptionIds.some((id) => !allowedOptions.has(id))) {
+      return false;
+    }
 
     const { error: voteError } = await supabase.rpc("vote_poll_with_pin_options", {
       p_poll_id: pollId,
@@ -2645,7 +2618,7 @@ export default function PublicApp() {
       return false;
     }
 
-    await loadData({ showLoading: false });
+    await loadData();
     showActionStatus("Votació guardada correctament.");
     return true;
   }
@@ -2693,7 +2666,7 @@ export default function PublicApp() {
     return (
       <main className="page">
         <div className="loading">
-          Carregant l'agenda de {slug === "senglars" ? "Senglars" : "Orenetes"}...
+          Carregant l'agenda de {displayClassName}...
         </div>
       </main>
     );
@@ -2710,15 +2683,12 @@ export default function PublicApp() {
   if (!activeFamily) {
     return (
       <FamilyPinAccessScreen
+        signupUrl={`/classe/${slug}/alta`}
         displayClassName={displayClassName}
         displaySchoolYear={displaySchoolYear}
         pinInput={pinInput}
         setPinInput={setPinInput}
-        pinError={
-          familyAccessPin && families.length > 0
-            ? "El PIN guardat no és vàlid per aquesta classe. Torna'l a introduir."
-            : pinError
-        }
+        pinError={pinError}
         onSubmit={submitFamilyPin}
         accessEmail={accessEmail}
         setAccessEmail={setAccessEmail}
@@ -2926,7 +2896,7 @@ export default function PublicApp() {
                             </span>
                           )}
                         </div>
-                        <span>{formatBirthdayDate(family.child_birth_date)}</span>
+                        <span>{formatBirthdayDate(family.birthday_month_day || family.child_birth_date)}</span>
                       </div>
                     ))}
                   </div>

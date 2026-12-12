@@ -20,7 +20,7 @@ function getIpHash(req) {
     .digest("hex");
 }
 
-async function checkEmailRateLimit(supabase, req, action) {
+async function checkRequestRateLimit(supabase, req, action) {
   const { data: allowed, error } = await supabase.rpc(
     "check_push_rate_limit",
     {
@@ -36,4 +36,4 @@ async function checkEmailRateLimit(supabase, req, action) {
   return allowed === true;
 }
 
-module.exports = { checkEmailRateLimit };
+module.exports = { checkEmailRateLimit: checkRequestRateLimit, checkRequestRateLimit };

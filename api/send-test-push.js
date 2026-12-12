@@ -124,10 +124,21 @@ module.exports = async function handler(req, res) {
       return res.status(404).json({ error: "NO_ACTIVE_SUBSCRIPTION" });
     }
 
+    const { data: classData, error: classError } = await supabase
+      .from("ch_classes")
+      .select("slug")
+      .eq("id", numericClassId)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (classError || !classData?.slug) {
+      return res.status(500).json({ error: "CLASS_LOOKUP_FAILED" });
+    }
+
     const payload = JSON.stringify({
       title: "ClasseHub",
       body: "Prova de notificació activada correctament 🎉",
-      url: "/",
+      url: `/classe/${encodeURIComponent(classData.slug)}`,
     });
 
     try {

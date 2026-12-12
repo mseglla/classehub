@@ -1032,9 +1032,15 @@ export default function AdminPage({ session }) {
       return;
     }
 
+    const familyClass = classes.find((classItem) => classItem.id === family.class_id);
+    if (!familyClass?.slug) {
+      setMessage("No s'ha pogut identificar la classe de la família.");
+      return;
+    }
+
     const accessMessage = `Hola! Per accedir a ClasseHub:
 
-https://classehub-psi.vercel.app/classe/orenetes?pin=${family.access_pin}
+https://classehub-psi.vercel.app/classe/${familyClass.slug}?pin=${encodeURIComponent(family.access_pin)}
 
 Família: ${family.student_name}
 PIN: ${family.access_pin}`;
