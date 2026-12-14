@@ -1,0 +1,19 @@
+# Arquitectura actual
+
+React i Vite serveixen la interfície mòbil. Vercel allotja l’aplicació i les funcions HTTP. Supabase proporciona PostgreSQL, Auth i PostgREST. El pilot admet diverses classes. La incorporació autònoma d’escoles encara està pendent.
+
+## Recorregut familiar
+
+1. La ruta identifica la classe sol·licitada. Les PWA instal·lades tenen context propi per classe. Afegir-ne una encara requereix configuració al codi i reconstrucció.
+2. El [client familiar](../src/utils/classFamilyData.js) envia classe, PIN, acció i entrada per POST a [class-family-data](../api/class-family-data.js). El cos conté informació confidencial. Evitar enregistrar-lo.
+3. L’API limita peticions, valida l’acció i l’àmbit dels recursos i invoca les operacions previstes amb privilegis de servidor. Els errors no han d’activar accessos alternatius.
+4. La retirada de permisos directes del navegador depèn de la [migració pendent](PROJECT_STATUS.md). Consultar el [procediment SQL](../sql/class_family_isolation_rollout.md) per a les polítiques i la compatibilitat.
+
+## Límits de responsabilitat
+
+- La classe delimita les accions familiars. Els avisos generals es comparteixen dins de l’escola. Cal validar la unicitat de la identitat d’escola abans d’ampliar el pilot.
+- El PIN identifica l’accés familiar. L’autorització de noves vinculacions és un problema pendent diferent. Una segona classe ha de requerir una autorització pròpia.
+- Correu SMTP i notificacions push produeixen efectes externs. Les proves han d’utilitzar transports simulats o desactivats.
+- Docker permet assajar amb Auth i PostgREST locals. Preview encara comparteix dades amb producció.
+
+Per a decisions difícils de revertir, documentar context, opcions, decisió, conseqüències i criteri de revisió al costat del canvi. Distingir les propostes de les decisions acceptades.

@@ -1,25 +1,37 @@
-# ClasseHub MVP
+# ClasseHub
 
-MVP de consulta d'informació important per classe: important aquesta setmana, esdeveniments, tasques, votacions i organitzacions.
+Agenda compartida per a famílies i delegats. Permet consultar activitats, respondre, votar, gestionar inscripcions i rebre recordatoris des del mòbil.
 
-## Desenvolupament
+## Per on començar
+
+- [Estat i pròxima operació](docs/PROJECT_STATUS.md) · [Visió](docs/VISION.md) · [Full de ruta](docs/ROADMAP.md)
+- [Arquitectura](docs/ARCHITECTURE.md) · [Com contribuir](CONTRIBUTING.md) · [Instruccions per a agents](AGENTS.md)
+- [Historial](CHANGELOG.md) · [Procediment d’aïllament familiar](sql/class_family_isolation_rollout.md)
+
+## Desenvolupament local
+
+Calen Node.js i npm compatibles amb la versió de Vite del fitxer de bloqueig. Des de l’arrel del repositori en una còpia nova, executa
 
 ```bash
-npm install
-cp .env.example .env
+npm ci
+test -e .env || cp .env.example .env
+```
+
+Revisa les variables locals, incloses les de l’entorn del terminal. Configura `VITE_SUPABASE_URL` i `VITE_SUPABASE_ANON_KEY` exclusivament per a una instància aïllada amb dades sintètiques. Mantén desactivats els enviaments. Preview comparteix actualment la base de producció.
+
+```bash
 npm run dev
 ```
 
+Vite serveix el client. Per provar les funcions de Vercel cal un entorn que també serveixi `/api`. Consulta les [proves i limitacions](CONTRIBUTING.md) abans de validar fluxos familiars.
+
 ## Rutes
 
-- `/classe/orenetes`
-- `/classe/senglars`
+La ruta de classe és `/classe/<slug>`. Exemples del pilot actual: `/classe/orenetes` i `/classe/senglars`.
 
-## Supabase
+## Procediments històrics de notificacions
 
-1. Crea un projecte Supabase.
-2. Executa `supabase-schema.sql` al SQL Editor.
-3. Posa `VITE_SUPABASE_URL` i `VITE_SUPABASE_ANON_KEY` al `.env`.
+Les instruccions següents corresponen al desplegament inicial del pilot. No les tornis a executar en instal·lar el client o incorporar una classe. La fase 2 de push és independent de l’aïllament familiar. Qualsevol prova amb enviament requereix autorització explícita.
 
 ## Notificacions push automàtiques
 
