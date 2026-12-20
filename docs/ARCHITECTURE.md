@@ -4,7 +4,7 @@ React i Vite serveixen la interfície mòbil. Vercel allotja l’aplicació i le
 
 ## Recorregut familiar
 
-1. La ruta identifica la classe sol·licitada. Les PWA instal·lades tenen context propi per classe. Afegir-ne una encara requereix configuració al codi i reconstrucció.
+1. La ruta identifica la classe sol·licitada. Les PWA instal·lades tenen context propi per classe. Afegir-ne una encara requereix configuració al codi i reconstrucció. L’arquitectura acordada evoluciona cap a [una sola PWA](PWA.md) amb les classes autoritzades de cada compte.
 2. El [client familiar](../src/utils/classFamilyData.js) envia classe, PIN, acció i entrada per POST a [class-family-data](../api/class-family-data.js). El cos conté informació confidencial. Evitar enregistrar-lo.
 3. L’API limita peticions, valida l’acció i l’àmbit dels recursos i invoca les operacions previstes amb privilegis de servidor. Els errors no han d’activar accessos alternatius.
 4. La [migració aplicada](PROJECT_STATUS.md) restringeix les RPC familiars amb PIN. L’[alta pública](INVITATIONS.md) continua pendent d’autorització. Consultar el [procediment SQL](../sql/class_family_isolation_rollout.md) per a les polítiques i la compatibilitat.

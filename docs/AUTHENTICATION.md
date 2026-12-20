@@ -13,7 +13,7 @@ Apple i els codis temporals per correu queden per a una fase posterior. Les pass
 1. Obrir l’enllaç des de WhatsApp. Si la sessió és vàlida, recuperar el compte i comprovar que correspon al destinatari. Oferir canviar de compte si cal.
 2. Si cal identificar-se, tornar a la invitació després de Google o de verificar el correu. Si es cancel·la el procés, permetre reprendre’l sense consumir l’enllaç.
 3. Aplicar les [regles de vinculació B+C](INVITATIONS.md). La identificació no activa per si sola cap permís sobre un infant. Mentre s’espera aprovació, mostrar només l’estat de la sol·licitud.
-4. Si el vincle és actiu, obrir la classe de destinació. Sense destinació, obrir l’única classe autoritzada o permetre escollir entre les disponibles. Un compte sense vincles conserva l’accés a les invitacions i sol·licituds pròpies.
+4. Si el vincle és actiu, obrir la classe de destinació. Sense destinació, obrir l’única classe autoritzada o l’[agenda familiar conjunta](PWA.md) si hi ha diverses classes. Un compte sense vincles conserva l’accés a les invitacions i sol·licituds pròpies.
 
 ## Criteris d’acceptació
 
