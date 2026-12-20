@@ -17,3 +17,7 @@ React i Vite serveixen la interfície mòbil. Vercel allotja l’aplicació i le
 - Docker permet assajar amb Auth i PostgREST locals. Preview encara comparteix dades amb producció.
 
 Per a decisions difícils de revertir, documentar context, opcions, decisió, conseqüències i criteri de revisió al costat del canvi. Distingir les propostes de les decisions acceptades.
+
+## Alta autònoma prevista
+
+El [directori híbrid de centres](SCHOOL_DIRECTORY.md) separa la referència pública del centre, les comunitats privades i la representació institucional verificada.
