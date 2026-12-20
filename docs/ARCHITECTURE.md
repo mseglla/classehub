@@ -21,3 +21,7 @@ Per a decisions difícils de revertir, documentar context, opcions, decisió, co
 ## Alta autònoma prevista
 
 El [directori híbrid de centres](SCHOOL_DIRECTORY.md) separa la referència pública del centre, les comunitats privades i la representació institucional verificada.
+
+## Continuïtat entre cursos
+
+La [proposta de canvi de curs](SCHOOL_YEARS.md) separa la comunitat estable de cada edició anual. Les vinculacions i els rols tenen vigència pròpia. El model encara no està implementat.

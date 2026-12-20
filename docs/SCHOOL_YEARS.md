@@ -1,0 +1,50 @@
+# Canvi de curs escolar
+
+Proposta de producte per a la fase 3. Pendent de validació i implementació.
+
+## Què es conserva
+
+La comunitat té un identificador estable. Cada curs té una edició de la classe amb nom, dates, subgrups i responsables propis. El nom pot canviar i repetir-se. El nivell educatiu de l’infant i el seu subgrup són independents. Cap dels dos exigeix una data de naixement.
+
+El compte de l’adult es conserva. Cada [autorització](INVITATIONS.md) concreta adult, infant, edició i permisos. Una proposta de continuïtat no dona accés. Els rols de gestió tenen abast i vigència propis. Administrar una edició no acredita cap relació amb un infant.
+
+## Assistent del delegat al mòbil
+
+1. **Preparar el curs següent.** Un responsable vigent pot iniciar l’esborrany sense AFA. Proposar el curs següent, deixar editar dates i zona horària i mostrar quan acabarà l’accés actual. Un segon responsable obre el mateix esborrany. El curs actual continua operatiu.
+2. **Triar com evoluciona la classe.** Oferir «El grup avança junt», «Es barregen edats» i «Reorganitzem el grup». Copiar només la configuració seleccionada. Proposar canvis amb regles editables. Mostrar excepcions i permetre corregir cada infant.
+3. **Revisar continuïtats.** Classificar cada infant com a «Continua», «Marxa» o «Pendent». Per a qui continua, revisar per separat els adults i permisos vigents. Permetre aprovar en bloc les files revisades amb un resum previ. Afegir incorporacions amb invitació o sol·licitud, amb cens opcional.
+4. **Renovar responsables.** Permetre renovar el rol propi explícitament o proposar un relleu amb acceptació del destinatari. Cal almenys un responsable confirmat per activar l’edició. Recomanar-ne dos. Si falta relleu, conservar l’esborrany i aplicar les [regles de continuïtat](SCHOOL_DIRECTORY.md#continuïtat-i-relleu). No allargar privilegis caducats.
+5. **Revisar i programar.** Mostrar les dates, responsables, altes, baixes, pendents i avisos afectats. Permetre desar sense enviar res. Confirmar per separat l’enviament de peticions i la programació. Els pendents individuals no bloquegen la resta del grup.
+
+## Exemples de configuració
+
+| Situació | Proposta de l’assistent | Revisió necessària |
+| --- | --- | --- |
+| Grup que passa d’I3 a I4 | Conservar la comunitat i proposar I4 | Excepcions i canvis de nom |
+| Orenetes amb tres edats | Menuts passen a mitjans, mitjans a grans i grans surten del grup | Confirmar cada excepció i convidar els nous menuts |
+| Grup sense subgrups | Ometre el pas de subgrups | Revisar continuïtat i responsables |
+| Dues classes es redistribueixen | Preparar destinacions independents | Cada destinació autoritza les seves altes sense veure censos aliens |
+
+Les regles les configura cada comunitat. Sortir d’una classe no implica sortir de l’escola. Si canvia la comunitat o l’escola, seguir una nova invitació o sol·licitud sense traspassar fitxes entre centres. Una baixa a mig curs revoca l’accés afectat des de la data efectiva i invalida les continuïtats que en depenien.
+
+## Què veu cada adult
+
+En obrir la [PWA](PWA.md), una targeta «Prepara el curs vinent» agrupa les propostes pròpies per infant i classe. Mostrar el destí, el subgrup i la data d’inici. Accions «Confirmar», «Ja no hi continuarà» i «Hi ha un error». Permetre confirmar diverses propostes seleccionades sense tornar a introduir dades. El rebuig d’un adult afecta la seva proposta i obre revisió si qüestiona la continuïtat de l’infant. No dona de baixa altres adults.
+
+Per al pilot proposem autorització del responsable de destinació i confirmació de cada adult per a les seves vinculacions. El silenci deixa la proposta pendent. Si l’adult confirma tard, l’accés comença quan es compleixen totes les condicions, sense efecte retroactiu. No s’ha de repetir l’inici de sessió si la sessió és vigent.
+
+La visibilitat dels [aniversaris](BIRTHDAYS.md) comença desactivada per a la nova edició. Es pot modificar més endavant. La decisió no bloqueja la continuïtat.
+
+## Activació i tancament
+
+- Cada edició passa d’esborrany a programada, activa i tancada. Les dates són pròpies de la comunitat. Permetre un interval d’estiu sense edició activa. Evitar solapaments en la mateixa comunitat. No imposar una data global.
+- En activar, tornar a validar responsables, permisos d’origen i aprovacions. Una revocació posterior a la proposta preval. Si falta responsable, suspendre l’activació i avisar sense reobrir l’edició anterior. El servidor aplica la vigència encara que el procés programat es retardi.
+- Tancar l’edició anterior a la data prevista. Caducar les seves invitacions i aturar recordatoris i notificacions pendents. Revalidar destinataris abans de cada enviament. Revisar els esdeveniments que travessen el canvi de curs abans de programar-lo.
+- L’agenda mostra només edicions autoritzades. Actualitzar la memòria cau i els accessos directes sense reinstal·lar. No copiar respostes, vots, assistència, missatges ni esdeveniments. Tancar l’edició no esborra l’històric ni dona accés als nous membres. Per al pilot, arxiu fora de la interfície ordinària. Definir finalitat, permisos de consulta, terminis i eliminació abans del desplegament.
+- Permetre cancel·lar abans d’activar. Si es modifica el destí o l’abast, invalidar les confirmacions afectades. Després d’activar, corregir les vinculacions amb traçabilitat. Registrar actor, moment, àmbit i resultat. Evitar duplicats amb operacions transaccionals i idempotents.
+
+## Proves d’acceptació previstes
+
+Amb dades sintètiques i enviaments simulats, provar els quatre exemples i comprovar que un segon intent no duplica edicions, permisos ni avisos. Provar també dos germans en escoles amb calendaris diferents, dos adults amb respostes diferents, una revocació entre confirmació i activació, un delegat que deixa el càrrec però continua com a familiar, un enllaç antic i una baixa a mig curs. Verificar que una classe pendent no interromp les altres.
+
+Abans del pilot, assignar les classes actuals a una edició inicial sense canviar els accessos vigents. Assajar la migració i la reversió en local. Mesurar temps de preparació, rectificacions, propostes pendents i intervencions tècniques.
