@@ -1,6 +1,9 @@
 # Historial de canvis
 
-## Pendent de publicació
+## 2026-12-20 · Aïllament familiar en producció
+
+- Retirats els permisos directes de navegador sobre les RPC familiars protegides i les taules antigues. Alta pública pendent. [Evidència i abast](docs/PROJECT_STATUS.md).
+- Integrades les eines de còpia i restauració local de public i dependències.
 
 - Documentació del producte, arquitectura, contribució i estat operatiu.
 

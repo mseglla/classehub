@@ -4,7 +4,7 @@ L’[estat operatiu](PROJECT_STATUS.md) recull l’execució. Cada fase té un r
 
 | Fase | Abast | Criteri de sortida |
 | --- | --- | --- |
-| 1 · Seguretat i estabilitat | Completar Supabase, autoritzar altes per invitació individual o aprovació, separar Preview | Cada vinculació requereix autorització, les proves entre classes i escoles passen i QA no toca producció |
+| 1 · Seguretat i estabilitat | [Autoritzar altes i vinculacions](INVITATIONS.md) per invitació individual o aprovació, separar Preview | Cada vinculació requereix autorització, les proves entre classes i escoles passen i QA no toca producció |
 | 2 · Configuració universal | Investigar subgrups absents, configurar grups, noms, colors, icones, sessió i PWA | Una classe nova té les mateixes funcions sense reconstruir el client. Sortir explícitament és possible i la sessió habitual persisteix |
 | 3 · Administració | Plataforma, escola, delegats, classes i cursos | Cada rol pot gestionar només el seu àmbit, amb proves positives i negatives |
 | 4 · Alta autònoma | Web pública, verificació, assistent i invitacions | Una escola completa el recorregut de la [visió](VISION.md) sense ajuda tècnica |
