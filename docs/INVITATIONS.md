@@ -8,6 +8,20 @@ Cada adult té un compte personal. ClasseHub registra quins infants pot gestiona
 
 Un adult pot tenir diversos infants vinculats i un infant pot tenir diversos adults autoritzats. Cada vinculació es resol per separat. Ni el cognom, ni un correu compartit, ni la pertinença a una altra classe autoritzen a consultar o gestionar un infant. No fusionar registres automàticament.
 
+## Incorporació d’infants amb cens opcional
+
+Decisió acordada. El delegat pot crear la classe i compartir l’enllaç sense conèixer els noms ni els cognoms dels infants. Pot indicar el nombre previst d’infants i modificar-lo més endavant. És una estimació per al seguiment de la classe, sense efectes sobre els permisos ni les places.
+
+- **Sense cens, recorregut principal.** L’adult aporta les dades mínimes de l’infant en la sol·licitud. Durant la revisió, el delegat resol si cal crear la matrícula o vincular la petició a una d’existent.
+- **Amb cens parcial o complet.** Si disposa de dades autoritzades, el responsable pot preparar fitxes individualment o importar-les. Els infants que falten segueixen el recorregut anterior. Una fitxa prèvia no concedeix accés a ningú.
+- **Evitar repeticions.** Un cop acreditat el dret a veure la fitxa concreta, l’adult confirma la informació disponible i completa només els camps necessaris que falten. Pot indicar un error sense sobreescriure automàticament les dades compartides. Un enllaç genèric mai ofereix un selector de noms ni suggereix coincidències.
+
+### Casos d’acceptació
+
+- Dues sol·licituds pel mateix infant es poden resoldre en una matrícula i dos vincles independents. Dos infants homònims es poden mantenir separats. Revisar coincidències també quan arriba un cens després de les primeres altes.
+- Per mesurar l’adopció, comptar una vegada cada matrícula activa amb almenys un adult autoritzat. Excloure fitxes sense vincle i sol·licituds pendents. Amb 14 infants vinculats, 23 adults i 17 infants previstos, mostrar 14 de 17 (82,4 %).
+- Sense previsió, mostrar el recompte absolut. Si se supera la previsió, suggerir revisar-la sense bloquejar altes ni mostrar un percentatge enganyós.
+
 ## Dos recorreguts al mòbil
 
 ### B · Invitació d’un adult autoritzat
