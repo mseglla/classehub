@@ -6,3 +6,14 @@ dist
 .DS_Store
 .vercel
 .env*
+
+# Private recovery inputs and local reports
+*.dump
+checksums.sha256
+backup_inventory.txt
+dependencies.sql
+classehub-recovery-*.json
+application-????????T??????Z-*/
+users-pre.sql
+users-post.sql
+scripts/backup/catalog.json
