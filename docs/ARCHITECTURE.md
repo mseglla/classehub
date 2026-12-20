@@ -12,7 +12,7 @@ React i Vite serveixen la interfície mòbil. Vercel allotja l’aplicació i le
 ## Límits de responsabilitat
 
 - La classe delimita les accions familiars. Els avisos generals es comparteixen dins de l’escola. Cal validar la unicitat de la identitat d’escola abans d’ampliar el pilot.
-- El PIN identifica l’accés familiar. L’autorització de noves vinculacions és un problema pendent diferent. Una segona classe ha de requerir una autorització pròpia.
+- El PIN identifica l’accés familiar. El [model B+C acordat](INVITATIONS.md), pendent d’implementar, separa el compte personal de cada adult dels permisos per gestionar un infant sense registrar relacions de parentiu. Una segona classe ha de requerir una autorització pròpia.
 - Correu SMTP i notificacions push produeixen efectes externs. Les proves han d’utilitzar transports simulats o desactivats.
 - Docker permet assajar amb Auth i PostgREST locals. Preview encara comparteix dades amb producció.
 

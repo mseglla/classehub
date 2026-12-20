@@ -1,22 +1,40 @@
-# Autorització de vinculacions familiars
+# Autorització de vinculacions · model B+C
 
-Proposta P0 per revisar abans d’implementar. L’alta actual encara pot emetre un PIN sense validar la pertinença. La primera versió proposada utilitza invitacions individuals. L’aprovació de sol·licituds pel delegat queda com a alternativa posterior.
+Decisió de producte acordada. Implementació pendent. L’alta actual encara pot emetre un PIN sense verificar la pertinença.
 
-## Recorregut al mòbil
+## Què autoritzem
 
-1. El delegat selecciona una classe que administra i convida un contacte. Pot consultar l’estat, revocar o substituir una invitació pendent.
-2. La família veu l’escola, el curs i la classe fixats per la invitació. Obrir l’enllaç no consumeix la invitació. Si el grup és incorrecte, pot demanar que el delegat el corregeixi.
-3. En confirmar, el servidor comprova el destinatari, la vigència i l’autorització existent del delegat. Consumeix la invitació i activa la vinculació en una sola transacció. Només després permet accedir a la classe.
-4. Si la família ja existeix, ha d’acreditar la seva identitat abans d’afegir una vinculació. Cada classe requereix autorització independent. No fusionar registres per coincidència de nom o correu.
+Cada adult té un compte personal. ClasseHub registra quins infants pot gestionar, en quina classe i curs, i quines accions té permeses. No demana parentiu, convivència, estat civil ni relacions entre adults. Un contacte d’emergència no adquireix accés pel fet de constar a la fitxa.
+
+Un adult pot tenir diversos infants vinculats i un infant pot tenir diversos adults autoritzats. Cada vinculació es resol per separat. Ni el cognom, ni un correu compartit, ni la pertinença a una altra classe autoritzen a consultar o gestionar un infant. No fusionar registres automàticament.
+
+## Dos recorreguts al mòbil
+
+### B · Invitació d’un adult autoritzat
+
+1. Des de la fitxa d’un infant, un adult amb permís per convidar tria «Convida un altre adult». Si en gestiona diversos, veu clarament quin infant ha seleccionat.
+2. La persona convidada acredita el contacte destinatari i entra al seu compte o en crea un. Obrir l’enllaç no consumeix la invitació.
+3. En confirmar, el servidor torna a comprovar el destinatari, la vigència, els permisos de qui convida i la política de la classe. Si cal aprovació, deixa la petició pendent. L’enllaç per si sol no concedeix accés.
+
+### C · Sol·licitud independent
+
+1. Un adult pot demanar accés des de l’enllaç de la classe sense dependre d’un altre adult. Acredita el contacte i aporta la informació mínima perquè el delegat pugui identificar la vinculació.
+2. El delegat revisa les sol·licituds de la seva classe i pot aprovar, rebutjar o demanar aclariments. La persona sol·licitant no veu el cens ni rep confirmació de si hi consta un infant.
+3. Si és el primer adult autoritzat, aquesta via permet començar sense una invitació prèvia. El delegat també pot iniciar una invitació individual dins del seu àmbit.
+
+## Política inicial proposada, pendent d’acord
+
+Exigir aprovació del delegat en totes dues vies durant el pilot. Si el delegat és part interessada, derivar la decisió a un altre responsable autoritzat. Cal definir com es resol el cas d’un únic delegat i com es verifica el primer responsable d’una classe independent.
 
 ## Criteris d’acceptació
 
-- Tancar la via directa de self_register_family i qualsevol ruta alternativa d’alta sense autorització. L’enllaç públic de classe permet iniciar sessió. No permet obtenir un PIN nou per si sol.
-- El servidor determina l’escola, la classe i el curs. Una invitació reenviada no permet activar l’accés a un destinatari que no acrediti el contacte convidat.
-- Una invitació caducada, revocada, substituïda o consumida no activa cap vincle. Dues confirmacions simultànies creen com a màxim una vinculació. Un error transaccional no deixa altes parcials.
-- Conservar els accessos actuals. Provar sessions existents, canvi de classe i intents entre escoles. Cap invitació ni dada de menors als logs o a l’analítica.
-- Provar en local amb dades sintètiques i transport simulat. Coordinar client, API i SQL perquè la reversió no reobri l’alta lliure.
+- Tancar l’accés directe a self_register_family i les vies alternatives d’alta lliure. Sense vinculació activa, cap PIN nou, agenda privada ni accés a l’infant.
+- El servidor determina l’escola, la classe i el curs. Una invitació caducada, revocada, substituïda, reenviada a un altre contacte o consumida no activa cap accés indegut.
+- Dues peticions simultànies, fins i tot una per cada via, produeixen com a màxim un vincle actiu per adult, infant i matrícula. Consum i canvi d’estat són atòmics. No duplicar infants ni respostes per infant.
+- Revocar un vincle deixa sense efecte aquell permís també en sessions obertes. La resta de vincles es mantenen. Un adult no pot revocar unilateralment l’accés d’un altre pel fet de compartir infant.
+- Mantenir separats contactes, credencials i preferències personals. No incloure dades de menors ni secrets d’invitació en registres o analítica.
+- Preservar els accessos actuals durant la transició. Provar amb dades sintètiques, transport simulat, dos infants a la mateixa classe, germans en escoles diferents, canvis de curs i intents entre classes. La reversió no ha de reobrir l’alta lliure.
 
 ## Decisions obertes
 
-Definir com acreditar el contacte convidat, la caducitat, el tractament dels contactes addicionals i el model d’identitat familiar entre classes abans del canvi d’esquema.
+Acordar l’autoritat d’aprovació de B, la verificació del contacte, els terminis de caducitat, la gestió d’excepcions, la migració dels PIN i les regles de renovació. L’inici de sessió persistent ha de respectar els permisos vigents en cada accés.
