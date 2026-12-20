@@ -47,6 +47,9 @@ def diagnostic(exc):
         result["description"] = "Temps límit del procés superat"
     elif isinstance(exc, ValueError):
         result["description"] = {
+            "select_digest": "Referència immutable incorrecta o incompatible amb el manifest",
+            "verify_digest": "La identitat o la plataforma de la imatge local no coincideix",
+            "verify_tools": "La versió exacta de les eines no coincideix amb el manifest",
             "compare_ddl": "El DDL reexportat difereix de l’original",
             "default_acl_order": "Ordre divergent dins de les ACL per defecte",
             "compare_extensions": "Divergència de versió, esquema o propietat d’extensions",
@@ -100,8 +103,51 @@ def local_engine():
             == "unix://" + str(Path.home() / ".docker/run/docker.sock"))
 
 
-def isolated(path, digest, task, companion=None):
+DEFAULT_IMAGE = "postgres:17"
+LEGACY_IMAGES = {
+    "17.12": "postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+}
+IMAGE_ID = r"sha256:[0-9a-f]{64}"
+REPO_DIGEST = "postgres@" + IMAGE_ID
+
+
+def local_image(manifest=None, selection=None):
+    """Resolve once locally. Run by immutable ID even if the tag moves."""
     local_engine()
+    stage("image", "select_digest")
+    manifest = manifest or {}
+    recorded = manifest.get("image")
+    if selection is not None:
+        require(re.fullmatch(REPO_DIGEST, selection))
+    if recorded is not None:
+        require(re.fullmatch(IMAGE_ID, recorded["id"]))
+        pinned = recorded["digest"]
+        if pinned is not None:
+            require(re.fullmatch(REPO_DIGEST, pinned))
+            require(selection is None or selection == pinned)
+        ref = selection or pinned or recorded["id"]
+    else:
+        ref = selection or LEGACY_IMAGES.get(manifest.get("tools"), DEFAULT_IMAGE)
+
+    stage("image", "inspect_local")
+    info, = json.loads(docker("image", "inspect", ref))
+    require(re.fullmatch(IMAGE_ID, info["Id"]))
+    digests = sorted(d for d in info.get("RepoDigests") or [] if re.fullmatch(REPO_DIGEST, d))
+    stage("image", "verify_digest")
+    if "@" in ref:
+        require(ref in digests)
+    image = dict(id=info["Id"], digest=ref if "@" in ref else next(iter(digests), None),
+                 platform=info["Os"] + "/" + info["Architecture"])
+    if recorded is not None:
+        require(image["platform"] == recorded["platform"])
+        if recorded["digest"] is None:
+            require(image["id"] == recorded["id"])
+    REPORT["image"] = image
+    return image
+
+
+def isolated(path, digest, task, companion=None, *, manifest=None, selection=None):
+    image = local_image(manifest, selection)
     project = "classehub-recovery-" + secrets.token_hex(12)
     REPORT["project"] = project
     label = "com.docker.compose.project=" + project
@@ -119,13 +165,14 @@ def isolated(path, digest, task, companion=None):
                  "--tmpfs", DATA + ":size=384m,mode=1777",
                  "--tmpfs", "/tmp:size=32m,mode=1777",
                  *mounts,
-                 "--entrypoint=sleep", "postgres:17", "900").decode().strip()
+                 "--entrypoint=sleep", image["id"], "900").decode().strip()
     require(re.fullmatch("[a-f0-9]{64}", cid))
     REPORT["cleanup"] = False
     try:
         info, = json.loads(docker("inspect", cid))
         host = info["HostConfig"]
-        require(info["Config"]["Labels"]["com.docker.compose.project"] == project
+        require(info["Image"] == image["id"]
+                and info["Config"]["Labels"]["com.docker.compose.project"] == project
                 and host["NetworkMode"] == "none" and not host["PortBindings"]
                 and host["ReadonlyRootfs"] and host["LogConfig"]["Type"] == "none"
                 and DATA in host["Tmpfs"] and "/tmp" in host["Tmpfs"]
@@ -269,16 +316,16 @@ def restore(execute, sql, user="postgres", public_usage=False):
     REPORT["public_verified"] = True
 
 
-def bundle(name, expected):
+def bundle(name, expected, selection=None):
     secure_root()
     stage("manifest", "manifest")
     require(re.fullmatch(r"application-\d{8}T\d{6}Z-[0-9a-f]{8}", name))
     folder = ROOT / "backups" / name
     require(folder.resolve() == folder and folder.stat().st_dev == ROOT.stat().st_dev)
-    verify_folder(folder, expected)
+    verify_folder(folder, expected, selection)
 
 
-def verify_folder(folder, expected):
+def verify_folder(folder, expected, selection=None):
     import backup
     manifest, catalog = backup.load(folder, expected)
 
@@ -286,7 +333,9 @@ def verify_folder(folder, expected):
         ddl = inspect_archive(execute)
         # SQL-language bodies may not have entries in pg_depend.
         require(set(re.findall(r'(?i)\bauth\s*\.\s*"?([a-z_0-9]+)', ddl.lower())) <= {"uid", "users"})
+        stage("image", "verify_tools")
         require(REPORT["tools"] == manifest["tools"])
+        require(execute("pg_dump", "--version").split()[2].decode() == manifest["tools"])
         REPORT["subphase"] = "bootstrap_owner"
         user = backup.bootstrap_role(catalog)
         sql = start(execute, user)
@@ -299,23 +348,27 @@ def verify_folder(folder, expected):
         stage("verified", "complete")
         REPORT["public_verified"] = True
 
-    isolated(folder / FILE, manifest["sha256"][FILE], verify)
+    isolated(folder / FILE, manifest["sha256"][FILE], verify, manifest=manifest, selection=selection)
 
 
 def main():
     stage("arguments", "parse_arguments")
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
-        if sys.argv[1:] == []:
-            isolated(*source(), inspect_archive)
-        elif sys.argv[1:] == ["--bundle"]:
+        args = sys.argv[1:]
+        selection = None
+        if args[:1] == ["--image"]:
+            selection, *args = args[1:]
+        if not args:
+            isolated(*source(), inspect_archive, selection=selection)
+        elif args == ["--bundle"]:
             require(sys.stdin.isatty())
             print("Nom del conjunt i SHA-256 del manifest, un per línia", file=sys.stderr)
-            bundle(input().strip(), input().strip())
+            bundle(input().strip(), input().strip(), selection)
         else:
-            flag, name, expected = sys.argv[1:]
+            flag, name, expected = args
             require(flag == "--bundle")
-            bundle(name, expected)
+            bundle(name, expected, selection)
     except (Exception, KeyboardInterrupt) as exc:
         REPORT.update(diagnostic(exc), public_verified=False)
     REPORT["utc"] = datetime.now(timezone.utc).isoformat()

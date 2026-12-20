@@ -1,4 +1,5 @@
 """Network-free source and target. Use actual Supabase image DDL."""
+import json
 import subprocess
 from pathlib import Path
 import sys
@@ -93,13 +94,25 @@ def export(execute):
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp).resolve()
     r.isolated(None, None, export)
+    image = r.REPORT["image"]
     version = r.docker("run", "--rm", "--network=none", "--pull=never", "--entrypoint=pg_dump",
-                       b.IMAGE, "--version").split()[2].decode()
-    sha = b.finalize(folder, version)
+                       image["id"], "--version").split()[2].decode()
+    sha = b.finalize(folder, version, image)
     manifest, catalog = b.load(folder, sha)
     r.require(catalog["required"] == 1)
     r.require(catalog["default_acls"] == 3 and b.bootstrap_role(catalog) == "supabase_admin")
-    r.verify_folder(folder, sha)
+    r.require(manifest["image"] == image)
+    # Simulate the tag disappearing without retagging anything in Docker.
+    original = r.DEFAULT_IMAGE
+    r.DEFAULT_IMAGE = "postgres:unavailable-fixture"
+    try:
+        r.verify_folder(folder, sha)
+        if image["digest"]:
+            r.require(r.local_image({}, image["digest"]) == image)
+        without_repo = dict(image, digest=None)
+        r.require(r.local_image({"image": without_repo})["id"] == image["id"])
+    finally:
+        r.DEFAULT_IMAGE = original
     r.require(r.REPORT["cleanup"] and r.REPORT["public_verified"])
     r.require(any(ext[0] == "citext" for ext in catalog["extensions"]))
     print("OK TLS, snapshot, minimized Auth, roles, extension, ACL, policy, FK, restore")
@@ -111,6 +124,20 @@ with tempfile.TemporaryDirectory() as tmp:
             return
         raise AssertionError("Invalid bundle accepted")
 
+    rejected(lambda: r.local_image(manifest, "postgres:17"))
+    rejected(lambda: r.local_image(manifest, "postgres@sha256:invalid"))
+    if image["digest"]:
+        rejected(lambda: r.local_image(manifest, "postgres@sha256:" + "0" * 64))
+    rejected(lambda: r.local_image({"image": dict(image, platform="other")}))
+    file = folder / "manifest.json"
+    original_manifest = file.read_bytes()
+    try:
+        file.write_text(json.dumps(dict(manifest, tools="17.999")))
+        rejected(lambda: r.verify_folder(folder, b.digest(file)))
+        r.require(r.REPORT["subphase"] == "verify_tools" and r.REPORT["cleanup"])
+    finally:
+        file.write_bytes(original_manifest)
+    print("OK immutable image, missing tag, ID fallback, digest, platform and exact versions")
     rejected(lambda: b.validate(dict(catalog, ids=[])))
     rejected(lambda: b.validate(dict(catalog, readonly="off")))
     rejected(lambda: b.prepare(None, folder, manifest, dict(catalog, unsupported_fk=True)))

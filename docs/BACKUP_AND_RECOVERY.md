@@ -36,7 +36,7 @@ PostgREST ni processos de la pila Supabase.
 
 - Autorització explícita, màquina privada, captura de terminal desactivada,
   macOS, Python 3.10+, Docker Desktop local de confiança amb context
-  `desktop-linux` i socket de l’usuari, imatge oficial `postgres:17` local.
+  `desktop-linux` i socket de l’usuari, imatge oficial `postgres:17` local per exportar.
   Conservar l’ID d’imatge, revisió del codi i operador en privat. Usar la
   mateixa versió d’eines per verificar. La prova sintètica necessita també
   la imatge Supabase local de `tests/supabase/compose.yaml`.
@@ -60,6 +60,49 @@ PostgREST ni processos de la pila Supabase.
   per una transacció REPEATABLE READ READ ONLY. La connexió es manté oberta
   fins al darrer dump. Una sola exportació amb dades d’Auth inclouria
   columnes que no necessitem.
+
+## Conservar i recuperar la imatge PostgreSQL
+
+L’exportació resol l’etiqueta local una vegada i executa tant la consulta de
+versió com l’exportació amb el mateix ID immutable. El camp opcional `image`
+del manifest conté `id`, `platform` i `digest` (referència de repositori o
+null). La recuperació selecciona el digest registrat, comprova plataforma
+i identitat local i executa per ID amb `--pull=never`. Si el manifest només
+té ID, cal conservar aquella imatge exacta. La versió de pg_restore i pg_dump
+ha de coincidir exactament amb `tools` abans d’inicialitzar PostgreSQL.
+
+Per als manifests antics sense `image`, la versió 17.12 té una referència
+compatible provada a linux/arm64. El manifest antic no permet establir quin
+digest es va usar en l’exportació original. Per a altres versions antigues,
+indicar explícitament un digest verificat si l’etiqueta local ja ha canviat.
+L’opció `--image` només accepta `postgres@sha256:` i 64 dígits hexadecimals.
+No pot substituir un digest diferent registrat al manifest.
+
+Si falta la imatge, preparar-la **fora de la restauració**, abans de muntar
+dades, en un entorn amb accés autoritzat al registre. Fer servir el digest
+del manifest verificat o, per al conjunt històric 17.12, el següent.
+
+```sh
+image=postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+docker --context desktop-linux pull --platform linux/arm64 "$image"
+docker --context desktop-linux image inspect "$image" --format '{{.Id}} {{.RepoDigests}} {{.Os}}/{{.Architecture}}'
+```
+
+Per a altres plataformes, respectar la del manifest. Si el registre deixa
+de servir la imatge, cal una còpia pròpia prèvia. Conservar-la separadament
+amb `docker image save` i una suma SHA-256 independent. Verificar la suma
+abans de `docker image load` i comprovar que Docker pot resoldre el digest
+registrat o l’ID si el manifest no tenia digest. Alguns formats de transport
+poden perdre la referència de repositori. Provar la recuperació de la imatge
+abans de retirar l’original. Si falta la identitat exigida, aturar-se.
+
+Amb la imatge local verificada, aquesta ordre demana el nom del conjunt i
+el SHA-256 del manifest. També es pot ometre `--image` i el seu valor per
+usar la selecció automàtica local.
+
+```sh
+python3 -B scripts/backup/recover.py --image "$image" --bundle
+```
 
 ## Ordres des de l’arrel del repositori
 
@@ -126,7 +169,7 @@ Tot s’escriu directament a una carpeta nova `backups/application-…/` del vol
 | classehub_public.dump | Format custom amb dades i DDL complets de l’aplicació. Inclou informació familiar, PIN i possibles identificadors de notificació imprescindibles per comprovar fidelitat. Tractar tot l’arxiu com a secret. |
 | catalog.json | Definició original d’auth.uid(), propietaris, ACL, rols sense contrasenyes, opcions de pertinença, FK, versions i dependències. Els UUID pseudònims corresponen només a auth.users.id referenciats per ch_admin_class_permissions.user_id. Calen per conservar la FK sense canviar vinculacions. |
 | users-pre.sql i users-post.sql | Només DDL d’auth.users, inclosos índexs, restriccions i permisos. Es carreguen abans i després dels UUID. |
-| manifest.json | Format, data de captura, versions, recompte d’objectes del catàleg, abast, exclusions i sumes SHA-256 dels quatre fitxers. El digest extern protegeix el manifest. |
+| manifest.json | Format, data de captura, versions, imatge Docker en conjunts nous, recompte d’objectes del catàleg, abast, exclusions i sumes SHA-256 dels quatre fitxers. El digest extern protegeix el manifest. |
 
 No es copien files de sessions, refresh tokens, secrets MFA, correus,
 metadades ni hashes de contrasenya d’Auth. Els noms de columnes poden

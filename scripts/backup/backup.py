@@ -17,7 +17,6 @@ CATALOG = Path(__file__).with_name("catalog.sql").read_text().strip()
 FILES = (r.FILE, "catalog.json", "users-pre.sql", "users-post.sql")
 EXCLUDED = ["Auth except users DDL, uid(), referenced IDs and grants",
             "role passwords", "Storage", "platform configuration"]
-IMAGE = "postgres:17"
 
 
 def script(check=False):
@@ -67,11 +66,11 @@ def validate(c):
               <= {role[0] for role in c["roles"]})
 
 
-def finalize(folder, version):
+def finalize(folder, version, image):
     c = json.loads((folder / "catalog.json").read_bytes())
     validate(c)
     r.require(re.fullmatch(r"17\.\d+", version))
-    manifest = dict(format=1, server=c["server"], tools=version, utc=c["captured"],
+    manifest = dict(format=1, image=image, server=c["server"], tools=version, utc=c["captured"],
                     scope="public + referenced Auth UUIDs and dependency metadata",
                     exclusions=EXCLUDED, objects=c["objects"], policies=c["policies"],
                     default_acls=c["default_acls"], extensions=c["extensions"],
@@ -134,11 +133,12 @@ def main():
         check = sys.argv[1:] == ["--check"]
         r.require((check or len(sys.argv) == 1) and sys.stdin.isatty())
         r.secure_root()
-        r.local_engine()
+        stage = "local_image"
+        image = r.local_image()
         ca = r.ROOT / "root.crt"
         r.require(ca.is_file() and ca.resolve() == ca)
         version = r.docker("run", "--rm", "--network=none", "--pull=never",
-                           "--entrypoint=pg_dump", IMAGE, "--version").split()[2].decode()
+                           "--entrypoint=pg_dump", image["id"], "--version").split()[2].decode()
         r.require(re.fullmatch(r"17\.\d+", version))
         stage = "connection_parameters"
         payload = prompt() + script(check)
@@ -154,13 +154,13 @@ def main():
                  f"--user={os.getuid()}:{os.getgid()}", "--tmpfs", r.DATA, "--tmpfs", "/tmp",
                  *output,
                  "--mount", f"type=bind,src={ca},dst=/ca.crt,readonly",
-                 "-i", "--entrypoint=sh", IMAGE, "-c", CLIENT, data=payload)
+                 "-i", "--entrypoint=sh", image["id"], "-c", CLIENT, data=payload)
         if check:
             r.require(result.splitlines() == [b"t", b"t"])
             print("OK · TLS verify-full · dues connexions de lectura · instantània importada")
             return
         stage = "manifest"
-        checksum = finalize(folder, version)
+        checksum = finalize(folder, version, image)
         print(f"python3 -B scripts/backup/recover.py --bundle {name} {checksum}")
     except (Exception, KeyboardInterrupt):
         sys.exit("Operació interrompuda · " + stage)
