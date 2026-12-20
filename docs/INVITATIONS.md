@@ -22,6 +22,8 @@ Decisió acordada. El delegat pot crear la classe i compartir l’enllaç sense 
 - Per mesurar l’adopció, comptar una vegada cada matrícula activa amb almenys un adult autoritzat. Excloure fitxes sense vincle i sol·licituds pendents. Amb 14 infants vinculats, 23 adults i 17 infants previstos, mostrar 14 de 17 (82,4 %).
 - Sense previsió, mostrar el recompte absolut. Si se supera la previsió, suggerir revisar-la sense bloquejar altes ni mostrar un percentatge enganyós.
 
+L’alta es pot completar sense compartir l’aniversari. Els responsables habilitats poden [canviar la visibilitat](BIRTHDAYS.md) des de la classe o la fitxa de l’infant, independentment de la participació en festes.
+
 ## Dos recorreguts al mòbil
 
 ### B · Invitació d’un adult autoritzat
