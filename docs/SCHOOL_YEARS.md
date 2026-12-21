@@ -1,6 +1,23 @@
 # Canvi de curs escolar
 
-Proposta de producte per a la fase 3. Pendent de validació i implementació.
+Fase 3. Model de continuïtat i nivells de gestió acordats. Detalls de l’assistent i de la coordinació pendents de validació. Implementació pendent.
+
+## Com decidim si continua la comunitat
+
+| Decisió | Què passa amb la comunitat |
+| --- | --- |
+| El grup avança junt | 1r A passa a 2n A i 1r B a 2n B. Cada línia conserva el seu identificador. Els grups que ja feien 2n continuen cap a 3r amb els seus propis identificadors. |
+| Mantenim la classe | La comunitat estable conserva la identitat mentre es renoven parcialment els infants i evolucionen els subgrups. |
+| Reorganitzem els grups | Si es refan les dues línies, es creen dues comunitats noves. Cada destinació autoritza les vinculacions sense heretar permisos ni historial. |
+| Finalitzem l’etapa | Es tanca l’edició sense crear-ne una de nova. Les famílies conserven els comptes. |
+
+El responsable tria el recorregut. Un canvi puntual d’infant no obliga a reorganitzar tot el grup. La coincidència de nom, nivell o lletra mai determina la identitat.
+
+## Qui prepara el canvi
+
+El delegat pot gestionar la seva classe sense intervenció de l’AFA. Una escola o AFA verificada pot preparar diverses classes en un mateix assistent, exclusivament dins l’àmbit de gestió que li hagin autoritzat. Tots dos recorreguts apliquen les mateixes regles per classe. La verificació institucional per si sola no permet consultar censos ni incorporar grups independents.
+
+Proposta de coordinació per al pilot. Compartir un únic esborrany per comunitat d’origen i curs de destí. Si el delegat ja ha començat, l’assistent de l’escola recupera la feina feta. Si dues persones editen alhora, mostrar els canvis abans de desar sobre una versió més recent. En una redistribució, enllaçar els esborranys a les mateixes destinacions per crear cada grup una sola vegada. Revisar conjuntament les destinacions compartides i permetre que les classes independents avancin.
 
 ## Què es conserva
 
@@ -11,7 +28,7 @@ El compte de l’adult es conserva. Cada [autorització](INVITATIONS.md) concret
 ## Assistent del delegat al mòbil
 
 1. **Preparar el curs següent.** Un responsable vigent pot iniciar l’esborrany sense AFA. Proposar el curs següent, deixar editar dates i zona horària i mostrar quan acabarà l’accés actual. Un segon responsable obre el mateix esborrany. El curs actual continua operatiu.
-2. **Triar com evoluciona la classe.** Oferir «El grup avança junt», «Es barregen edats» i «Reorganitzem el grup». Copiar només la configuració seleccionada. Proposar canvis amb regles editables. Mostrar excepcions i permetre corregir cada infant.
+2. **Triar com evoluciona la classe.** Oferir «El grup avança junt», «Mantenim la classe», «Reorganitzem els grups» i «Finalitzem l’etapa». En finalitzar, passar directament a la revisió del tancament sense demanar nous responsables. Copiar només la configuració seleccionada. Proposar canvis amb regles editables. Mostrar excepcions i permetre corregir cada infant.
 3. **Revisar continuïtats.** Classificar cada infant com a «Continua», «Marxa» o «Pendent». Per a qui continua, revisar per separat els adults i permisos vigents. Permetre aprovar en bloc les files revisades amb un resum previ. Afegir incorporacions amb invitació o sol·licitud, amb cens opcional.
 4. **Renovar responsables.** Permetre renovar el rol propi explícitament o proposar un relleu amb acceptació del destinatari. Cal almenys un responsable confirmat per activar l’edició. Recomanar-ne dos. Si falta relleu, conservar l’esborrany i aplicar les [regles de continuïtat](SCHOOL_DIRECTORY.md#continuïtat-i-relleu). No allargar privilegis caducats.
 5. **Revisar i programar.** Mostrar les dates, responsables, altes, baixes, pendents i avisos afectats. Permetre desar sense enviar res. Confirmar per separat l’enviament de peticions i la programació. Els pendents individuals no bloquegen la resta del grup.
@@ -46,5 +63,7 @@ La visibilitat dels [aniversaris](BIRTHDAYS.md) comença desactivada per a la no
 ## Proves d’acceptació previstes
 
 Amb dades sintètiques i enviaments simulats, provar els quatre exemples i comprovar que un segon intent no duplica edicions, permisos ni avisos. Provar també dos germans en escoles amb calendaris diferents, dos adults amb respostes diferents, una revocació entre confirmació i activació, un delegat que deixa el càrrec però continua com a familiar, un enllaç antic i una baixa a mig curs. Verificar que una classe pendent no interromp les altres.
+
+Simular 1r A, 1r B, 2n A i 2n B alhora. Comprovar que el nou 2n A conserva la identitat de l’antic 1r A i no rep dades de l’antic 2n A. Repetir amb una redistribució i comprovar que només es creen dues destinacions. Provar l’edició simultània del delegat i l’escola, una classe fora de l’àmbit institucional i un tancament sense successor.
 
 Abans del pilot, assignar les classes actuals a una edició inicial sense canviar els accessos vigents. Assajar la migració i la reversió en local. Mesurar temps de preparació, rectificacions, propostes pendents i intervencions tècniques.

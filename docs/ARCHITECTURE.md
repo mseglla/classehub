@@ -24,4 +24,4 @@ El [directori híbrid de centres](SCHOOL_DIRECTORY.md) separa la referència pú
 
 ## Continuïtat entre cursos
 
-La [proposta de canvi de curs](SCHOOL_YEARS.md) separa la comunitat estable de cada edició anual. Les vinculacions i els rols tenen vigència pròpia. El model encara no està implementat.
+El [model de canvi de curs](SCHOOL_YEARS.md) separa la identitat de la comunitat del nom i el nivell de cada edició anual. El delegat i l’administració escolar comparteixen el mateix procés de promoció amb permisos per classe. Les vinculacions i els rols tenen vigència pròpia. El model encara no està implementat.
