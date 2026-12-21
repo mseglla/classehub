@@ -1,6 +1,6 @@
 # Canvi de curs escolar
 
-Fase 3. Model de continuïtat i nivells de gestió acordats. Detalls de l’assistent i de la coordinació pendents de validació. Implementació pendent.
+Fase 3. Model de continuïtat, nivells de gestió, renovació automàtica sense canvis i consulta de l’històric reservada als delegats acordats. Detalls de l’assistent i de la coordinació pendents de validació. Implementació pendent.
 
 ## Com decidim si continua la comunitat
 
@@ -46,9 +46,11 @@ Les regles les configura cada comunitat. Sortir d’una classe no implica sortir
 
 ## Què veu cada adult
 
-En obrir la [PWA](PWA.md), una targeta «Prepara el curs vinent» agrupa les propostes pròpies per infant i classe. Mostrar el destí, el subgrup i la data d’inici. Accions «Confirmar», «Ja no hi continuarà» i «Hi ha un error». Permetre confirmar diverses propostes seleccionades sense tornar a introduir dades. El rebuig d’un adult afecta la seva proposta i obre revisió si qüestiona la continuïtat de l’infant. No dona de baixa altres adults.
+**Sense canvis, la continuïtat és automàtica.** Quan el responsable valida la continuïtat i s’activa l’edició, la [PWA](PWA.md) mostra la nova agenda sense exigir cap confirmació anual a l’adult. Si la sessió continua vigent, no cal identificar-se de nou.
 
-Per al pilot proposem autorització del responsable de destinació i confirmació de cada adult per a les seves vinculacions. El silenci deixa la proposta pendent. Si l’adult confirma tard, l’accés comença quan es compleixen totes les condicions, sense efecte retroactiu. No s’ha de repetir l’inici de sessió si la sessió és vigent.
+El criteri proposat és comprovar cada vinculació per separat. Han de continuar el mateix adult autoritzat i el mateix infant, dins la mateixa escola i comunitat i amb els mateixos permisos. Una promoció ordinària de nivell, nom o subgrup és compatible amb la continuïtat si no modifica l’abast d’accés. No es renoven automàticament els càrrecs de delegat.
+
+**Amb canvis, revisar només la vinculació afectada.** Si un germà canvia de comunitat, seguir el flux d’autorització de destinació sense aturar la renovació de l’altre. Les propostes pendents no donen accés. Una baixa o revocació no es pot revertir mitjançant la renovació. Permetre comunicar errors sense bloquejar la resta de l’agenda.
 
 La visibilitat dels [aniversaris](BIRTHDAYS.md) comença desactivada per a la nova edició. Es pot modificar més endavant. La decisió no bloqueja la continuïtat.
 
@@ -57,12 +59,20 @@ La visibilitat dels [aniversaris](BIRTHDAYS.md) comença desactivada per a la no
 - Cada edició passa d’esborrany a programada, activa i tancada. Les dates són pròpies de la comunitat. Permetre un interval d’estiu sense edició activa. Evitar solapaments en la mateixa comunitat. No imposar una data global.
 - En activar, tornar a validar responsables, permisos d’origen i aprovacions. Una revocació posterior a la proposta preval. Si falta responsable, suspendre l’activació i avisar sense reobrir l’edició anterior. El servidor aplica la vigència encara que el procés programat es retardi.
 - Tancar l’edició anterior a la data prevista. Caducar les seves invitacions i aturar recordatoris i notificacions pendents. Revalidar destinataris abans de cada enviament. Revisar els esdeveniments que travessen el canvi de curs abans de programar-lo.
-- L’agenda mostra només edicions autoritzades. Actualitzar la memòria cau i els accessos directes sense reinstal·lar. No copiar respostes, vots, assistència, missatges ni esdeveniments. Tancar l’edició no esborra l’històric ni dona accés als nous membres. Per al pilot, arxiu fora de la interfície ordinària. Definir finalitat, permisos de consulta, terminis i eliminació abans del desplegament.
+- L’agenda mostra només edicions autoritzades. Actualitzar la memòria cau i els accessos directes sense reinstal·lar. No copiar respostes, vots, assistència, missatges ni esdeveniments. En tancar, retirar el contingut de l’edició de l’agenda familiar i de la memòria cau.
 - Permetre cancel·lar abans d’activar. Si es modifica el destí o l’abast, invalidar les confirmacions afectades. Després d’activar, corregir les vinculacions amb traçabilitat. Registrar actor, moment, àmbit i resultat. Evitar duplicats amb operacions transaccionals i idempotents.
+
+## Històric dels cursos tancats
+
+Només els delegats poden consultar l’històric. Les famílies no hi accedeixen, encara que haguessin participat en aquell curs. Ser administrador d’escola o de l’AFA no atorga aquest permís.
+
+Per al pilot proposem que els delegats vigents puguin consultar en mode de lectura els cursos anteriors de la seva comunitat des de l’administració. Comprovar rol i àmbit al servidor i a la base de dades en cada consulta. En acabar el càrrec, retirar l’accés també per enllaços antics i sessions obertes. Una classe de nova creació no hereta l’arxiu d’una altra amb el mateix nom. Abans del desplegament cal delimitar continguts consultables, finalitat, terminis i eliminació.
 
 ## Proves d’acceptació previstes
 
-Amb dades sintètiques i enviaments simulats, provar els quatre exemples i comprovar que un segon intent no duplica edicions, permisos ni avisos. Provar també dos germans en escoles amb calendaris diferents, dos adults amb respostes diferents, una revocació entre confirmació i activació, un delegat que deixa el càrrec però continua com a familiar, un enllaç antic i una baixa a mig curs. Verificar que una classe pendent no interromp les altres.
+Comprovar que una promoció ordinària no demana confirmació i que un germà amb canvi de comunitat queda pendent per separat. Verificar la lectura de l’arxiu pel delegat vigent i la denegació a familiars, antics delegats, delegats d’una altra comunitat i administradors sense delegació, també per API i amb la sessió anterior al tancament.
+
+Amb dades sintètiques i enviaments simulats, provar els quatre exemples i comprovar que un segon intent no duplica edicions, permisos ni avisos. Provar també dos germans en escoles amb calendaris diferents, dos adults amb respostes diferents, una revocació entre revisió i activació, un delegat que deixa el càrrec però continua com a familiar, un enllaç antic i una baixa a mig curs. Verificar que una classe pendent no interromp les altres.
 
 Simular 1r A, 1r B, 2n A i 2n B alhora. Comprovar que el nou 2n A conserva la identitat de l’antic 1r A i no rep dades de l’antic 2n A. Repetir amb una redistribució i comprovar que només es creen dues destinacions. Provar l’edició simultània del delegat i l’escola, una classe fora de l’àmbit institucional i un tancament sense successor.
 

@@ -53,4 +53,4 @@ Exigir aprovació del delegat en totes dues vies durant el pilot. Si el delegat 
 
 ## Decisions obertes
 
-Acordar l’autoritat d’aprovació de B, la verificació del contacte, els terminis de caducitat, la gestió d’excepcions, la migració dels PIN i les regles de renovació. L’inici de sessió persistent ha de respectar els permisos vigents en cada accés.
+Acordar l’autoritat d’aprovació de B, la verificació del contacte, els terminis de caducitat, la gestió d’excepcions, la migració dels PIN i les excepcions a la [renovació automàtica sense canvis](SCHOOL_YEARS.md). L’inici de sessió persistent ha de respectar els permisos vigents en cada accés.
