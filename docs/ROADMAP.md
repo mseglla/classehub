@@ -13,3 +13,13 @@ L’[estat operatiu](PROJECT_STATUS.md) recull l’execució. Cada fase té un r
 | 7 · Comunitats | Barris, clubs, associacions i motor d’intencions amb IA | Validar un cas voluntari fora de l’escola amb dades sintètiques abans d’ampliar l’abast |
 
 La privacitat, l’accessibilitat i l’experiència mòbil s’apliquen des del primer canvi.
+
+## Fase 7 · Inspira’t
+
+Hipòtesi de producte pendent de validar. Es manté la prioritat de la fase 1.
+
+Una família que prepara els aniversaris del trimestre pot aprofitar idees que altres classes han provat. Podria filtrar per franja d’edat, pressupost i mida del grup, comparar activitats gratuïtes o de pagament i triar «Reutilitzar aquesta proposta». Obtindria un esborrany editable amb material, tasques, cost orientatiu i opcions per votar.
+
+En acabar l’activitat, oferir als organitzadors una valoració breu i un consell opcional. Mostrar exactament què es compartiria i demanar autorització explícita, desmarcada per defecte. Publicar només una fitxa independent revisada per evitar identificacions. Excloure noms, contactes, fotografies, participants, respostes, converses i enllaços a l’esdeveniment original. Permetre retirar la fitxa. L’històric privat continua reservat als delegats.
+
+Primer experiment amb exemples sintètics. Comparar el temps que necessiten dues classes per preparar una votació des de zero i a partir d’una proposta reutilitzable. Comprovar que una classe pot aprofitar la idea sense accedir a l’arxiu de l’altra. Valorar més endavant les reserves i comissions, amb transparència comercial i sense condicionar les recomanacions.
