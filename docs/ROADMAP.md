@@ -14,6 +14,8 @@ L’[estat operatiu](PROJECT_STATUS.md) recull l’execució. Cada fase té un r
 
 La privacitat, l’accessibilitat i l’experiència mòbil s’apliquen des del primer canvi.
 
+Primer pas de la fase 1 en revisió local — [altes administratives per classe](../sql/secure_family_registration_rollout.md). Continuen pendents les invitacions, les sol·licituds i els comptes personals.
+
 ## Fase 7 · Inspira’t
 
 Hipòtesi de producte pendent de validar. Es manté la prioritat de la fase 1.

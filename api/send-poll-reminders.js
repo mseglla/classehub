@@ -73,17 +73,29 @@ module.exports = async function handler(req, res) {
     return res.status(401).json({ error: "INVALID_AUTH_TOKEN" });
   }
 
-  const { pollId, testEmail } = req.body || {};
-  const cleanTestEmail = String(testEmail || "").trim().toLowerCase();
-
-  if (!pollId) {
-    return res.status(400).json({ error: "MISSING_POLL_ID" });
+  // Legacy clients used an empty testEmail for bulk. Never infer intent from it.
+  const body = req.body || {};
+  // Older servers treat pollId without testEmail as a bulk send.
+  // Never send that field in this contract, even for an explicit test.
+  const { targetPollId, mode } = body;
+  if (!Object.hasOwn(body, "mode") || Object.hasOwn(body, "testEmail") || Object.hasOwn(body, "pollId")) {
+    return res.status(400).json({
+      error: "CLIENT_UPDATE_REQUIRED",
+      message: "Actualitza ClasseHub i torna a triar el tipus d’enviament.",
+    });
+  }
+  if (mode !== "test" && mode !== "bulk") {
+    return res.status(400).json({ error: "INVALID_REMINDER_MODE" });
+  }
+  if (Object.keys(body).some(key => key !== "targetPollId" && key !== "mode") ||
+      !Number.isSafeInteger(targetPollId) || targetPollId <= 0) {
+    return res.status(400).json({ error: "INVALID_REMINDER_REQUEST" });
   }
 
   const { data: poll, error: pollError } = await supabase
     .from("ch_polls")
     .select("*")
-    .eq("id", Number(pollId))
+    .eq("id", targetPollId)
     .single();
 
   if (pollError || !poll) {
@@ -107,6 +119,7 @@ module.exports = async function handler(req, res) {
     .from("ch_admin_class_permissions")
     .select("user_id")
     .eq("user_id", userData.user.id)
+    .in("role", ["admin", "delegate"])
     .eq("class_id", poll.class_id)
     .limit(1)
     .maybeSingle();
@@ -118,6 +131,24 @@ module.exports = async function handler(req, res) {
 
   if (!permission) {
     return res.status(403).json({ error: "FORBIDDEN" });
+  }
+
+  if (mode === "test") {
+    const { email, email_confirmed_at } = userData.user;
+    if (!email_confirmed_at || typeof email !== "string" || !email.trim()) {
+      return res.status(403).json({ error: "INVALID_TEST_RECIPIENT" });
+    }
+
+    const copy = buildPollReminderCopy({
+      question: poll.question,
+      accessUrl: `${publicAppUrl}/classe/${classData.slug}?poll=${poll.id}`,
+    });
+    try {
+      await sendEmail({ to: email, ...copy });
+      return res.status(200).json({ sent: 1, sentFamilies: 0, testMode: true });
+    } catch {
+      return res.status(502).json({ error: "TEST_EMAIL_FAILED" });
+    }
   }
 
   const { data: families, error: familiesError } = await supabase
@@ -169,34 +200,6 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: "CONTACTS_LOAD_FAILED" });
   }
 
-  let reminderContacts = contacts || [];
-
-  if (cleanTestEmail) {
-    const testFamily = pendingFamilies.find((family) => family.access_pin);
-
-    if (!testFamily) {
-      return res.status(200).json({
-        sent: 0,
-        skipped: 0,
-        pendingFamilies: pendingFamilies.length,
-        contacts: 0,
-        sentFamilies: 0,
-        testMode: true,
-        message: "No pending family with access PIN found for test.",
-      });
-    }
-
-    reminderContacts = [
-      {
-        id: null,
-        family_id: testFamily.id,
-        contact_name: "Test",
-        email: cleanTestEmail,
-        wants_email_reminders: true,
-      },
-    ];
-  }
-
   const familyById = new Map(pendingFamilies.map((family) => [family.id, family]));
 
   let sent = 0;
@@ -205,7 +208,7 @@ module.exports = async function handler(req, res) {
   const providerMessageIds = [];
   const errors = [];
 
-  for (const contact of reminderContacts || []) {
+  for (const contact of contacts || []) {
     const family = familyById.get(contact.family_id);
 
     if (!family?.access_pin || !contact.email) {

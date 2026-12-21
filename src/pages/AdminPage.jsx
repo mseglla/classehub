@@ -108,7 +108,7 @@ export default function AdminPage({ session }) {
     }
   }
 
-  async function handleSendPollReminders(poll, testEmail = "") {
+  async function handleSendPollReminders(poll, mode) {
     if (!poll?.id) return;
 
     setMessage("");
@@ -131,8 +131,8 @@ export default function AdminPage({ session }) {
           Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
-          pollId: poll.id,
-          testEmail,
+          targetPollId: poll.id,
+          mode,
         }),
       });
 
@@ -153,8 +153,10 @@ export default function AdminPage({ session }) {
       const errorCount = Array.isArray(result.errors) ? result.errors.length : 0;
       const skippedCount = result.skipped ?? 0;
 
-      if (testEmail && sentFamiliesCount === 1 && errorCount === 0) {
-        setMessage("Recordatori de prova acceptat per a 1 destinatari.");
+      if (mode === "test") {
+        setMessage(result.testMode && result.sent === 1
+          ? "Prova sense PIN enviada al teu correu."
+          : "No s’ha pogut confirmar l’enviament de prova.");
       } else if (pendingFamiliesCount === 0) {
         setMessage("Totes les famílies ja han votat.");
       } else if (errorCount > 0 || skippedCount > 0) {
@@ -369,18 +371,35 @@ export default function AdminPage({ session }) {
         return;
       }
 
-      const remindedFamiliesCount = result.sentFamilies ?? result.sent ?? 0;
-      const alreadySentCount = result.skippedAlreadySent || 0;
+      const { sent, sentFamilies, pendingFamilies, skipped, skippedAlreadySent, errors } = result;
+      const details = [];
+      if (pendingFamilies === 0) {
+        details.push("No hi ha famílies participants actives pendents de respondre.");
+      } else if (sent === 0) {
+        details.push("No s’ha enviat cap recordatori nou.");
+      } else {
+        const recipients = pendingFamilies === 1
+          ? "la família pendent"
+          : `${sentFamilies} de les ${pendingFamilies} famílies pendents`;
+        details.push(`${sent} ${sent === 1 ? "correu acceptat" : "correus acceptats"} per a ${recipients}.`);
+      }
+      if (pendingFamilies > 0 && result.contacts === 0) {
+        details.push("Cap contacte ha activat els recordatoris.");
+      }
+      if (skippedAlreadySent) {
+        details.push(`${skippedAlreadySent} ${skippedAlreadySent === 1 ? "contacte ja avisat" : "contactes ja avisats"}.`);
+      }
+      const missingAccess = skipped - skippedAlreadySent;
+      if (missingAccess) {
+        details.push(`${missingAccess} ${missingAccess === 1 ? "contacte" : "contactes"} sense correu o PIN.`);
+      }
+      if (errors.length) {
+        details.push(`${errors.length} ${errors.length === 1 ? "enviament fallit" : "enviaments fallits"}.`);
+      }
 
-      const successMessage =
-        remindedFamiliesCount === 0 && alreadySentCount > 0
-          ? "No s'ha enviat cap recordatori nou. Ja s'havia enviat anteriorment."
-          : remindedFamiliesCount === 1
-          ? "Recordatori enviat a 1 família pendent."
-          : `Recordatori enviat a ${remindedFamiliesCount} famílies pendents.`;
-
-      setMessage(successMessage);
-      setReminderStatusMessage(successMessage);
+      const summary = details.join(" ");
+      setMessage(summary);
+      setReminderStatusMessage(summary);
 
       await loadAdminActionData(selectedClassId);
     } catch (error) {
@@ -1789,7 +1808,7 @@ PIN: ${family.access_pin}`;
               <span className="admin-action-icon">F</span>
               <span>
                 <strong>Afegir família</strong>
-                <small>Crea una família i el seu accés amb PIN.</small>
+                <small>Crea la fitxa i després genera el PIN.</small>
               </span>
               <span className="admin-action-arrow">›</span>
             </button>
@@ -1972,7 +1991,10 @@ PIN: ${family.access_pin}`;
           <button
             type="button"
             className="secondary-action"
-            onClick={() => setDetailEventId(event.id)}
+            onClick={() => {
+              setReminderStatusMessage("");
+              setDetailEventId(event.id);
+            }}
           >
             Veure detall
           </button>
@@ -2383,15 +2405,11 @@ PIN: ${family.access_pin}`;
                         type="button"
                         className="secondary-action"
                         disabled={
+                          !session.user.email || !session.user.email_confirmed_at ||
                           pendingFamilies.length === 0 ||
                           reminderSendingPollId === poll.id
                         }
-                        onClick={() =>
-                          handleSendPollReminders(
-                            poll,
-                            "marcsegurallado@gmail.com"
-                          )
-                        }
+                        onClick={() => handleSendPollReminders(poll, "test")}
                       >
                         Enviar prova
                       </button>
@@ -2403,7 +2421,7 @@ PIN: ${family.access_pin}`;
                           pendingFamilies.length === 0 ||
                           reminderSendingPollId === poll.id
                         }
-                        onClick={() => handleSendPollReminders(poll)}
+                        onClick={() => handleSendPollReminders(poll, "bulk")}
                       >
                         {reminderSendingPollId === poll.id
                           ? "Enviant..."
@@ -2911,7 +2929,7 @@ PIN: ${family.access_pin}`;
             <p className="modal-intro">
               {editingFamilyId
                 ? "Modifica el nom de la família o infant seleccionat."
-                : "Afegeix una nova família a la classe seleccionada. Després apareixerà a les inscripcions, confirmacions i votacions."}
+                : "Confirma que la família pertany a aquesta classe. Després, a «Gestionar família», afegeix el correu verificat per a la recuperació i genera el PIN. Comparteix l’accés en privat."}
             </p>
 
             <form className="registration-form" onSubmit={handleCreateFamily}>
@@ -2985,11 +3003,16 @@ PIN: ${family.access_pin}`;
                 Email
                 <input
                   type="email"
+                  aria-describedby="contact-access-help"
                   value={contactEmail}
                   onChange={(event) => setContactEmail(event.target.value)}
                   placeholder="exemple@email.com"
                 />
               </label>
+
+              <p id="contact-access-help" className="span-all modal-intro">
+                Aquesta adreça podrà recuperar l’accés a la família. Comprova que pertany a una persona autoritzada abans de desar-la.
+              </p>
 
               <label className="span-all checkbox-row">
                 <input
@@ -3105,10 +3128,11 @@ PIN: ${family.access_pin}`;
 
             <div className="pending-reminder-box">
               <div>
-                <strong>{detailPendingCount} famílies pendents</strong>
+                <strong>Recordatoris per a les famílies pendents</strong>
                 <span>
-                  El recordatori s'enviarà automàticament només als contactes email
-                  de les famílies pendents.
+                  Només s’avisarà les famílies participants amb PIN que encara no
+                  hagin respost. S’ometran els contactes ja avisats o que no
+                  hagin activat els recordatoris.
                 </span>
               </div>
 

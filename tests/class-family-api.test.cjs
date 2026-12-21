@@ -71,7 +71,7 @@ test("PIN endpoints keep their own quota and share the family budget with a trus
     },
   };
   const req = { headers: { "x-vercel-forwarded-for": "192.0.2.2" } };
-  for (const action of ["test", "subscribe", "pwa_usage", "welcome_email"]) {
+  for (const action of ["test", "subscribe", "pwa_usage"]) {
     assert.equal(await limits.exports.checkPinOperation(db, req, action), false);
     const [specific, shared] = calls.splice(0);
     assert.deepEqual([specific.p_action, shared.p_action], [action, "class_family_data"]);

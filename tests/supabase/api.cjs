@@ -10,18 +10,28 @@ process.env.SUPABASE_URL = "http://rest:3000";
 process.env.SUPABASE_SERVICE_ROLE_KEY = token;
 process.env.PUSH_RATE_LIMIT_SECRET = "test-only";
 const calls = [];
+const messages = [];
+// Install an in-memory transport before loading the recovery handler.
+process.env.SMTP_USER = "local@example.invalid";
+process.env.SMTP_PASSWORD = "mock";
+process.env.PUBLIC_APP_URL = "https://app.example.invalid";
+require("../../api/_lib/send-email").sendEmail = async message => messages.push(message);
+const recover = require("../../api/send-family-access-link");
 globalThis.fetch = async (input, init) => {
   const url = new URL(input);
   assert.equal(url.origin, "http://rest:3000");
-  assert.match(url.pathname, /^\/rest\/v1\/rpc\/[a-z_]+$/);
-  assert.equal(init.method, "POST");
-  const auth = new Headers(init.headers).get("authorization");
+  const rpc = url.pathname.startsWith("/rest/v1/rpc/");
+  assert.match(url.pathname, /^\/rest\/v1\/(rpc\/[a-z_]+|ch_classes|ch_family_contacts|ch_families)$/);
+  assert.equal(init.method, rpc ? "POST" : "GET");
+  const headers = new Headers(init.headers);
+  const auth = headers.get("authorization");
   assert.equal(auth === "Bearer " + token, true);
   calls.push(url.pathname.split("/").pop());
   const output = execFileSync("docker", [
     "exec", "-i", project + "-db-1", "curl", "--max-time", "8", "-sS", "-w", "%{http_code}",
     "-H", "Authorization: " + auth, "-H", "Content-Type: application/json",
-    "--data-binary", "@-", url.origin + url.pathname.slice("/rest/v1".length) + url.search,
+    "-H", "Accept: " + (headers.get("accept") || "application/json"),
+    ...(rpc ? ["--data-binary", "@-"] : []), url.origin + url.pathname.slice("/rest/v1".length) + url.search,
   ], { input: init.body, encoding: "utf8" });
   return new Response(output.slice(0,-3) || null, {
     status: Number(output.slice(-3)), headers: { "content-type": "application/json" },
@@ -50,6 +60,20 @@ async function request(action, input, expected, pin = "1111") {
     assert.deepEqual(calls, ["check_push_rate_limit"]);
     return;
   }
+  for (const classSlug of ["class-a", "class-b"]) {
+    await recover({
+      method: "POST", headers: { "x-vercel-forwarded-for": "192.0.2.1" },
+      body: { classSlug, email: "delegate@example.invalid" },
+    }, {
+      status(code) { assert.equal(code, 200); return this; },
+      json(result) { assert.equal(result.ok, true); assert.ok(!JSON.stringify(result).includes("8182")); },
+    });
+  }
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].to, "delegate@example.invalid");
+  assert.ok(messages[0].text.includes("/classe/class-a?pin=8182"));
+  assert.ok((await request(undefined, {}, 200)).families.some(f => f.id === 101));
+  await request("self_register_family", {}, 400);
   assert.equal((await request("session", {}, 200)).viewer.id, 101);
   await request("session", {}, 403, "3333");
   await request("checklist", { p_checklist_item_id: 3, p_is_done:true }, 400);

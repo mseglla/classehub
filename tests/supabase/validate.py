@@ -1,4 +1,4 @@
-"""Rehearse phase 2 with local Docker images, no published ports or external requests."""
+"""Rehearse phase 2 and the registration closure with local Docker images, no published ports or external requests."""
 import base64
 import hashlib
 import hmac
@@ -130,6 +130,8 @@ def validate(d):
             assert http("ch_families?select=id",outsider)==[]
             assert len(http("ch_families?select=id",delegate))==18
         print(stage,"OK",flush=True)
+    signup = historical_signup()
+    secure_registration(delegate,admin,outsider,signup)
     flows(delegate_id,delegate,admin_id,admin,outsider)
     for probe in ("flows","quota"):
         if probe=="quota":
@@ -138,8 +140,102 @@ def validate(d):
               from generate_series(1,120)""")
         subprocess.run(["node", str(HERE/"api.cjs"),PROJECT,probe],check=True,input=service,text=True,
                        env={k:ENV[k] for k in ("PATH","HOME")})
-    print("API + supabase-js + PostgREST and 429 OK",flush=True)
+    print("API + supabase-js + PostgREST, simulated recovery, legacy reads and 429 OK",flush=True)
     assert unchanged()==original
+
+
+def historical_signup():
+    # Phase 2 alone still exposes signup. Never expect success after the new migration.
+    assert [r["id"] for r in http("rpc/get_public_signup_classes_for_class",body={"p_class_slug":"class-a"})]==[1,2]
+    signup={"p_class_slug":"class-b","p_child_name":"Sample   Child","p_child_birth_date":"2020-01-01",
+            "p_adult_name":"Sample","p_email":"sample@example.invalid"}
+    # Delete only the newly created fixture after this probe so exactly 17 pending records remain.
+    assert http("rpc/normalize_family_name",body={"input_text":"  Sample   Child "})=="sample child"
+    result=http("rpc/self_register_family",body=signup)[0]
+    assert result["status"]=="created"
+    assert http("rpc/self_register_family",body={**signup,"p_child_name":"sample child"})[0]["status"]=="possible_duplicate"
+    assert http("rpc/get_family_by_pin",service,{"p_class_id":2,"p_access_pin":result["access_pin"]})[0]["id"]==result["family_id"]
+    sql(f"delete from ch_families where id={int(result['family_id'])} and student_name='Sample   Child';")
+    print("Historical phase 2 public signup reproduced",flush=True)
+    return signup
+
+
+def registration_check():
+    return json.loads(sql((SQL/"check_secure_family_registration.sql").read_text()))
+
+
+def registration_rows():
+    tables = ("ch_families","ch_family_contacts","ch_admin_class_permissions","ch_poll_votes",
+              "ch_organization_responses","ch_organization_registrations","ch_checklist_item_status")
+    return sql("".join(f"select jsonb_agg(t order by to_jsonb(t)) from {table} t;" for table in tables))
+
+
+def secure_registration(delegate,admin,outsider,signup):
+    migration = (SQL/"20261221_secure_family_registration.sql").read_text()
+    # Add a second signature whose only browser permission comes from a group.
+    sql("create role signup_group; grant signup_group to anon,authenticated;", "supabase_admin")
+    sql("""create function public.self_register_family(p_legacy text) returns boolean
+           language sql as 'select true';
+           revoke all on function public.self_register_family(text) from public,anon,authenticated,service_role;
+           grant execute on function public.self_register_family(text) to signup_group;
+           insert into ch_family_contacts(family_id,email) values(101,'existing@example.invalid');
+           insert into ch_poll_votes(poll_id,option_id,family_id) values(2,3,102);
+           insert into ch_organization_responses(organization_id,family_id,response) values(3,102,'no');
+           notify pgrst,'reload schema';""")
+    before = registration_check()
+    assert before["registration_count"] == len(before["registration"]) == 2
+    assert before["active_pending"] == 17 and before["votes"] == before["responses"] == 1
+    assert all(before["phase2"].values()), before["phase2"]
+    assert all(r["owner_is_executor"] and not r["browser_in_owner"] for r in before["registration"])
+    assert any(r["public_grants"] and r["anon_direct"] and r["authenticated_direct"]
+               for r in before["registration"])
+    assert any(r["anon_inherited"] and r["authenticated_inherited"] and not r["public_grants"]
+               for r in before["registration"])
+    assert all(r["anon"] and r["authenticated"] for r in before["registration"])
+    rows = registration_rows()
+    denied = (401,403,404)
+    for stage in ("closure","reapply after simulated client rollback"):
+        if stage != "closure":
+            # Abort a second application and verify the committed protection remains.
+            assert migration.rstrip().endswith("commit;")
+            sql(migration.rsplit("commit;",1)[0] + "rollback;")
+            assert registration_check() == after
+            http("rpc/self_register_family",body=signup,expect=denied)
+        # Rollback keeps the deny migration. Reapply it and replay obsolete clients.
+        sql(migration)
+        time.sleep(0.7)
+        after = registration_check()
+        assert len(after["registration"]) == 2
+        for r in after["registration"]:
+            assert not any(r[k] for k in ("anon","authenticated","service_role","other_grants"))
+        assert not after["review_rpcs"]
+        assert {**before,"registration":after["registration"]} == after
+        for jwt in (None,outsider,delegate,admin,service):
+            for args in (signup,{"p_legacy":"old"}):
+                http("rpc/self_register_family",jwt,args,expect=denied)
+        assert registration_rows() == rows
+        print(stage,"OK",flush=True)
+
+    for jwt,classes in [(None,[1]),(outsider,[1]),(delegate,[2,3]),(admin,[2,3])]:
+        for cid in classes:
+            http("ch_families",jwt,{"class_id":cid,"student_name":"Denied","access_pin":"8181"},
+                 expect=(401,403),minimal=True)
+            http("ch_family_contacts",jwt,{"family_id":100+cid,"email":"denied@example.invalid"},
+                 expect=(401,403),minimal=True)
+            if jwt:
+                assert http(f"ch_families?id=eq.{100+cid}",jwt,{"access_pin":"8181"},"PATCH")==[]
+    assert registration_rows() == rows
+    for role,jwt,pin in [("admin",admin,"8181"),("delegate",delegate,"8182")]:
+        # Mirror AdminPage: identity/defaults, issue PIN separately, add recovery contact.
+        family=http("ch_families",jwt,{"class_id":1,"student_name":"New "+role})[0]
+        assert family["is_active"] and not family["needs_review"] and family["created_via"]=="admin"
+        fid=family["id"]
+        assert http(f"ch_families?id=eq.{fid}",jwt,{"access_pin":pin},"PATCH")[0]["access_pin"]==pin
+        assert http("ch_family_contacts",jwt,{"family_id":fid,"email":role+"@example.invalid"})[0]["id"]
+        assert http("rpc/get_family_by_pin",service,{"p_class_id":1,"p_access_pin":pin})[0]["id"]==fid
+        assert not http("rpc/get_family_by_pin",service,{"p_class_id":2,"p_access_pin":pin})
+    assert http("rpc/get_family_by_pin",service,{"p_class_id":1,"p_access_pin":"4001"})[0]["id"]==201
+    print("RLS registration, PIN and contact checks OK",flush=True)
 
 
 def flows(delegate_id,delegate,admin_id,admin,outsider):
@@ -165,16 +261,6 @@ def flows(delegate_id,delegate,admin_id,admin,outsider):
     assert sql("""select count(*) from pg_proc p where p.pronamespace='public'::regnamespace
       and (p.proname like '%pin%' or p.proname in ('get_class_family_data','get_public_families_for_class','check_push_rate_limit'))
       and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE'))""")=="0"
-    assert [r["id"] for r in http("rpc/get_public_signup_classes_for_class",body={"p_class_slug":"class-a"})]==[1,2]
-    signup={"p_class_slug":"class-b","p_child_name":"Sample   Child","p_child_birth_date":"2020-01-01",
-            "p_adult_name":"Sample","p_email":"sample@example.invalid"}
-    # Delete only the newly created fixture after this probe so exactly 17 pending records remain.
-    assert http("rpc/normalize_family_name",body={"input_text":"  Sample   Child "})=="sample child"
-    result=http("rpc/self_register_family",body=signup)[0]
-    assert result["status"]=="created"
-    assert http("rpc/self_register_family",body={**signup,"p_child_name":"sample child"})[0]["status"]=="possible_duplicate"
-    assert http("rpc/get_family_by_pin",service,{"p_class_id":2,"p_access_pin":result["access_pin"]})[0]["id"]==result["family_id"]
-    sql(f"delete from ch_families where id={int(result['family_id'])} and student_name='Sample   Child';")
     assert http("rpc/get_family_by_pin",service,access)[0]["id"]==101
     for cid,events in [(1,[1,7]),(2,[3,7]),(3,[5,9])]:
         payload=http("rpc/get_class_family_data",service,{"p_class_id":cid,"p_access_pin":"3333" if cid==3 else "1111"})
@@ -200,7 +286,7 @@ def flows(delegate_id,delegate,admin_id,admin,outsider):
     assert http("ch_organization_registrations",delegate)[0]["family_id"]==101
     http("rpc/respond_organization_with_pin",service,{"p_organization_id":1,"p_access_pin":"1111","p_response":"no"})
     assert http("ch_organization_registrations",delegate)==[]
-    print("Family RPCs, signup, shared PIN, checklist, votes and cancellation OK",flush=True)
+    print("Family RPCs, shared PIN, checklist, votes and cancellation OK",flush=True)
 
     for jwt in (admin,delegate):
         for table in ("ch_events","ch_checklist_items"):
