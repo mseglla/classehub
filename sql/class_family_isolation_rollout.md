@@ -2,6 +2,8 @@
 
 La fase 1 i el limitador ja estan aplicats. El client desplegat abans d’aquesta revisió encara necessita RPC directes. **Aplicar primer el SQL de fase 2 interrompria la identificació i les accions familiars.**
 
+Aquest procediment correspon a la fase 2 ja desplegada. Per al [bloc 1 de protecció de les altes](secure_family_registration_rollout.md), conserva aquesta fase i aplica exclusivament la nova migració.
+
 ## Ordre de desplegament
 
 1. Obté la prevalidació amb `sql/check_class_family_isolation.sql`. És una única transacció de lectura amb un resultat JSON. Conserva’l en privat perquè inclou definicions de funcions. Compara les signatures i els cossos amb l’exportació revisada. Confirma la versió de PostgreSQL, els esquemes exposats a la Data API i els permisos de l’usuari que farà la migració.
@@ -39,9 +41,9 @@ Executa la prevalidació actualitzada per comprovar l’absència de deriva en e
 
 La validació cobreix accés familiar, administració per rol, dues classes amb el mateix PIN, una altra escola, inscripcions, cancel·lacions i avisos. S’han verificat la creació de les cues, els destinataris, la idempotència, la reserva dels lliuraments i els recordatoris amb destinacions fictícies. La recepció física i el rendiment sota càrrega real queden fora de la prova. En el canvi, verifica els secrets de servidor, l’origen fiable de la IP, la recàrrega dels clients i els temps de bloqueig. No activis enviaments de prova cap a famílies reals.
 
-## Decisions pendents sobre l’accés
+## Límit de la fase 2
 
-`self_register_family` crea una família activa amb `needs_review=true` i retorna un PIN. La revisió posterior no impedeix l’accés inicial. El flux es conserva. Cal acordar amb els centres si prefereixen una invitació d’un sol ús vinculada a la classe i amb caducitat, o sol·licitud pendent amb aprovació del delegat. En aquest últim cas cal separar l’estat d’admissió de la revisió administrativa, ajornar l’emissió del PIN i validar l’admissió també en recuperació, push i totes les lectures i escriptures. Cal acordar la transició de les altes ja actives.
+La fase 2 va conservar `self_register_family`, que crea una família activa amb `needs_review=true` i retorna un PIN. El [bloc 1](secure_family_registration_rollout.md) en retira l’execució i conserva les fitxes existents. Les invitacions i sol·licituds pertanyen al [model B+C](../docs/INVITATIONS.md) pendent.
 
 Un PIN de quatre dígits i una quota per IP no garanteixen identitat davant intents distribuïts. Com a millora posterior, concentra la identificació en un intercanvi de PIN per una sessió opaca revocable vinculada a classe i família. Aplica pressupostos d’errors per classe i origen amb retard progressiu i caducitat, invalida sessions quan es canviï el PIN i substitueix els PIN persistents als enllaços per tokens breus d’un sol ús. Mantén les comprovacions de permisos al servidor i a la base de dades.
 

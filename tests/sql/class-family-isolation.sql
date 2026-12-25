@@ -271,7 +271,7 @@ end;
 $$;
 reset role;
 
--- Real exported signup and same-school discovery, without any production records.
+-- Historical phase 2 only. tests/supabase/validate.py covers the subsequent signup closure.
 set role anon;
 do $$
 declare

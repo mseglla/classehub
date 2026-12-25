@@ -29,6 +29,8 @@ Vite serveix el client. Per provar les funcions de Vercel cal un entorn que tamb
 
 La ruta de classe és `/classe/<slug>`. Exemples del pilot actual: `/classe/orenetes` i `/classe/senglars`.
 
+En aquesta branca, `/classe/<slug>/alta` explica com contactar amb el delegat. Consulta el [procediment d’alta administrativa i desplegament del bloc 1](sql/secure_family_registration_rollout.md).
+
 ## Procediments històrics de notificacions
 
 Les instruccions següents corresponen al desplegament inicial del pilot. No les tornis a executar en instal·lar el client o incorporar una classe. La fase 2 de push és independent de l’aïllament familiar. Qualsevol prova amb enviament requereix autorització explícita.

@@ -3304,252 +3304,6 @@ body,
   }
 }
 
-/* ClasseHub family signup - clean isolated flow */
-.ch-signup-screen {
-  min-height: 100vh;
-  width: 100%;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  padding: 18px;
-  background:
-    radial-gradient(circle at 20% 0%, rgba(251, 191, 36, 0.22), transparent 34%),
-    radial-gradient(circle at 100% 20%, rgba(56, 189, 248, 0.13), transparent 32%),
-    linear-gradient(180deg, #fff7ed 0%, #ffffff 62%);
-}
-
-.ch-signup-card {
-  width: 100%;
-  max-width: 430px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 22px;
-  border-radius: 34px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.13);
-}
-
-.ch-signup-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.ch-signup-back {
-  color: #64748b;
-  font-size: 0.82rem;
-  font-weight: 900;
-  text-decoration: none;
-}
-
-.ch-signup-class {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 11px;
-  border-radius: 999px;
-  background: #fff7ed;
-  color: #92400e;
-  font-size: 0.84rem;
-  font-weight: 950;
-}
-
-.ch-signup-progress {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-}
-
-.ch-signup-progress span {
-  height: 6px;
-  border-radius: 999px;
-  background: #e2e8f0;
-}
-
-.ch-signup-progress span.is-active {
-  background: #0f172a;
-}
-
-.ch-signup-copy {
-  display: grid;
-  gap: 8px;
-}
-
-.ch-signup-copy p,
-.ch-signup-copy h1,
-.ch-signup-copy span {
-  margin: 0;
-}
-
-.ch-signup-copy p {
-  color: #f59e0b;
-  font-size: 0.74rem;
-  font-weight: 950;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.ch-signup-copy h1 {
-  color: #0f172a;
-  font-size: clamp(1.9rem, 9vw, 2.45rem);
-  line-height: 0.98;
-  letter-spacing: -0.06em;
-}
-
-.ch-signup-copy span {
-  color: #64748b;
-  font-size: 0.96rem;
-  line-height: 1.45;
-}
-
-.ch-signup-form {
-  display: grid;
-  gap: 15px;
-}
-
-.ch-signup-fields {
-  display: grid;
-  gap: 13px;
-}
-
-.ch-signup-field {
-  display: grid;
-  gap: 8px;
-  padding: 14px;
-  border-radius: 24px;
-  background: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-}
-
-.ch-signup-field > span {
-  color: #334155;
-  font-size: 0.82rem;
-  font-weight: 950;
-}
-
-.ch-signup-field input {
-  width: 100%;
-  min-height: 48px;
-  box-sizing: border-box;
-  border: 1px solid rgba(148, 163, 184, 0.34);
-  border-radius: 18px;
-  padding: 0 14px;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 1.05rem;
-  font-weight: 750;
-  outline: none;
-}
-
-.ch-signup-field input::placeholder {
-  color: #cbd5e1;
-  font-weight: 750;
-}
-
-.ch-signup-field input:focus {
-  border-color: rgba(245, 158, 11, 0.9);
-  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.15);
-}
-
-.ch-signup-field small {
-  color: #94a3b8;
-  font-size: 0.76rem;
-  line-height: 1.35;
-}
-
-.ch-signup-review {
-  display: grid;
-  gap: 10px;
-  padding: 15px;
-  border-radius: 24px;
-  background: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-}
-
-.ch-signup-review div {
-  display: grid;
-  gap: 3px;
-}
-
-.ch-signup-review span {
-  color: #94a3b8;
-  font-size: 0.72rem;
-  font-weight: 950;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.ch-signup-review strong {
-  color: #0f172a;
-  font-size: 0.98rem;
-}
-
-.ch-signup-review p {
-  margin: 4px 0 0;
-  color: #64748b;
-  font-size: 0.84rem;
-  line-height: 1.35;
-}
-
-.ch-signup-message {
-  margin: 0;
-  padding: 11px 12px;
-  border-radius: 18px;
-  background: #fff7ed;
-  color: #92400e;
-  font-size: 0.84rem;
-  font-weight: 900;
-}
-
-.ch-signup-actions {
-  display: grid;
-  gap: 10px;
-}
-
-.ch-signup-button {
-  width: 100%;
-  min-height: 52px;
-  border: 0;
-  border-radius: 20px;
-  padding: 0 16px;
-  font-size: 1rem;
-  font-weight: 950;
-  cursor: pointer;
-}
-
-.ch-signup-button.primary {
-  background: #0f172a;
-  color: #ffffff;
-  box-shadow: 0 16px 28px rgba(15, 23, 42, 0.18);
-}
-
-.ch-signup-button.secondary {
-  background: #f1f5f9;
-  color: #334155;
-}
-
-.ch-signup-note {
-  margin: 0;
-  color: #94a3b8;
-  font-size: 0.78rem;
-  line-height: 1.35;
-  text-align: center;
-}
-
-@media (min-width: 520px) {
-  .ch-signup-actions {
-    grid-template-columns: auto 1fr;
-  }
-
-  .ch-signup-actions .primary:first-child:last-child {
-    grid-column: 1 / -1;
-  }
-}
-
 /* ClasseHub UI foundation */
 .ch-card {
   width: 100%;
@@ -3701,58 +3455,6 @@ body,
   margin-left: 0;
 }
 
-/* Family signup success state */
-.ch-signup-success-card {
-  text-align: center;
-}
-
-.ch-signup-success-icon {
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  margin: 0 auto;
-  border-radius: 20px;
-  background: #dcfce7;
-  font-size: 1.7rem;
-}
-
-.ch-signup-pin-result {
-  display: grid;
-  gap: 6px;
-  padding: 18px;
-  border-radius: 26px;
-  background: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-}
-
-.ch-signup-pin-result span {
-  color: #64748b;
-  font-size: 0.76rem;
-  font-weight: 950;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.ch-signup-pin-result strong {
-  color: #0f172a;
-  font-size: 2.4rem;
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-
-/* Signup back action must stay visually secondary */
-.ch-signup-actions-clean .ch-signup-back-button {
-  background: transparent;
-  color: #94a3b8;
-  border: 0;
-  box-shadow: none;
-}
-
-.ch-signup-actions-clean .ch-signup-back-button:hover {
-  color: #64748b;
-}
-
 /* Cleaner family access login */
 .family-access-logo-row {
   display: inline-flex;
@@ -3802,7 +3504,6 @@ body,
   line-height: 1.4;
 }
 
-/* Cleaner login signup entry */
 /* Login action hierarchy */
 .family-login-secondary {
   display: grid;
@@ -3829,9 +3530,9 @@ body,
   min-height: 48px;
   width: 100%;
   box-sizing: border-box;
-  border-radius: 18px;
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
   color: #92400e;
   font-size: 0.94rem;
   font-weight: 950;
@@ -3848,31 +3549,6 @@ body,
   text-decoration: underline;
   text-underline-offset: 3px;
   padding: 8px;
-}
-
-/* Login help action */
-.family-login-help {
-  display: grid;
-  gap: 6px;
-  margin-top: 14px;
-  text-align: center;
-}
-
-.family-login-help p {
-  margin: 0;
-  color: #94a3b8;
-  font-size: 0.8rem;
-  font-weight: 850;
-}
-
-.family-help-whatsapp-link {
-  width: fit-content;
-  margin: 0 auto;
-  color: #64748b;
-  font-size: 0.82rem;
-  font-weight: 900;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* Admin class context */
@@ -4271,45 +3947,6 @@ body,
   }
 }
 
-.ch-signup-inline-action {
-  width: 100%;
-  border: 1px dashed rgba(15, 23, 42, 0.2);
-  border-radius: 18px;
-  background: rgba(248, 250, 252, 0.9);
-  color: #0f172a;
-  font-weight: 800;
-  padding: 14px 16px;
-  cursor: pointer;
-}
-
-.ch-signup-extra-contact {
-  display: grid;
-  gap: 14px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 22px;
-  padding: 16px;
-  background: rgba(248, 250, 252, 0.72);
-}
-
-.ch-signup-extra-contact-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.ch-signup-extra-contact-header strong {
-  color: #0f172a;
-}
-
-.ch-signup-extra-contact-header button {
-  border: 0;
-  background: transparent;
-  color: #dc2626;
-  font-weight: 800;
-  cursor: pointer;
-}
-
 /* Public mobile bottom navigation */
 .public-section-anchor {
   scroll-margin-top: 18px;
@@ -4544,80 +4181,6 @@ body,
   margin: 0;
   color: #64748b;
   font-size: 0.9rem;
-}
-
-.ch-signup-class-switcher {
-  display: grid;
-  gap: 8px;
-  margin: -4px 0 18px;
-  padding: 12px 14px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 18px;
-  background: rgba(248, 250, 252, 0.78);
-}
-
-.ch-signup-class-switcher > div:first-child {
-  display: grid;
-  gap: 2px;
-}
-
-.ch-signup-class-switcher span {
-  color: #94a3b8;
-  font-size: 0.72rem;
-  font-weight: 850;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.ch-signup-class-switcher strong {
-  color: #0f172a;
-  font-size: 1rem;
-  font-weight: 950;
-}
-
-.ch-signup-class-switcher > button {
-  justify-self: start;
-  min-height: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #0f172a;
-  box-shadow: none;
-  font-size: 0.9rem;
-  font-weight: 900;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.ch-signup-class-list {
-  display: grid;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.ch-signup-class-list button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  min-height: auto;
-  padding: 10px 12px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 14px;
-  background: #ffffff;
-  color: #0f172a;
-  box-shadow: none;
-  text-align: left;
-}
-
-.ch-signup-class-list button.is-selected {
-  background: #f1f5f9;
-}
-
-.ch-signup-class-list span {
-  color: #64748b;
-  font-size: 0.78rem;
 }
 
 .checklist-toggle-button {

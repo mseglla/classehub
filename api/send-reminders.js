@@ -110,6 +110,7 @@ module.exports = async function handler(req, res) {
     .from("ch_admin_class_permissions")
     .select("user_id")
     .eq("user_id", userData.user.id)
+    .in("role", ["admin", "delegate"])
     .eq("class_id", organization.class_id)
     .limit(1)
     .maybeSingle();
@@ -142,48 +143,43 @@ module.exports = async function handler(req, res) {
     (participant) => participant.family_id
   );
 
-  if (participantFamilyIds.length === 0) {
+  function noPendingFamilies() {
     return res.status(200).json({
-      sent: 0,
-      skipped: 0,
-      message: "No participants found for this organization.",
+      pendingFamilies: 0, contacts: 0, sent: 0, sentFamilies: 0,
+      skipped: 0, skippedAlreadySent: 0, providerMessageIds: [], errors: [],
     });
   }
 
-  const answeredTable =
-    organization.organization_type === "registration"
-      ? "ch_organization_registrations"
-      : "ch_organization_responses";
+  if (!participantFamilyIds.length) return noPendingFamilies();
 
-  const { data: answeredRows, error: answeredError } = await supabase
-    .from(answeredTable)
-    .select("family_id")
-    .eq("organization_id", organization.id);
-
-  if (answeredError) {
-    console.error(answeredError);
-    return res.status(500).json({ error: "ANSWERS_LOAD_FAILED" });
+  // A decline is a response even when the activity accepts registrations.
+  const answeredTables = ["ch_organization_responses"];
+  if (organization.organization_type === "registration") {
+    answeredTables.push("ch_organization_registrations");
   }
+  const answeredFamilyIds = new Set();
+  for (const table of answeredTables) {
+    const { data, error } = await supabase
+      .from(table)
+      .select("family_id")
+      .eq("organization_id", organization.id);
 
-  const answeredFamilyIds = new Set(
-    (answeredRows || []).map((row) => row.family_id)
-  );
+    if (error) {
+      console.error(error);
+      return res.status(500).json({ error: "ANSWERS_LOAD_FAILED" });
+    }
+    for (const row of data || []) answeredFamilyIds.add(row.family_id);
+  }
 
   const pendingFamilyIds = participantFamilyIds.filter(
     (familyId) => !answeredFamilyIds.has(familyId)
   );
-
-  if (pendingFamilyIds.length === 0) {
-    return res.status(200).json({
-      sent: 0,
-      skipped: 0,
-      message: "No pending families.",
-    });
-  }
+  if (!pendingFamilyIds.length) return noPendingFamilies();
 
   const { data: families, error: familiesError } = await supabase
     .from("ch_families")
-    .select("id, student_name, access_pin")
+    .select("id, access_pin")
+    .eq("class_id", organization.class_id)
     .in("id", pendingFamilyIds)
     .eq("is_active", true);
 
@@ -192,10 +188,13 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: "FAMILIES_LOAD_FAILED" });
   }
 
+  const familyById = new Map((families || []).map(family => [family.id, family]));
+  if (!familyById.size) return noPendingFamilies();
+
   const { data: contacts, error: contactsError } = await supabase
     .from("ch_family_contacts")
-    .select("id, family_id, contact_name, email, wants_email_reminders")
-    .in("family_id", pendingFamilyIds)
+    .select("id, family_id, email")
+    .in("family_id", [...familyById.keys()])
     .eq("wants_email_reminders", true);
 
   if (contactsError) {
@@ -203,7 +202,6 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: "CONTACTS_LOAD_FAILED" });
   }
 
-  const familyById = new Map((families || []).map((family) => [family.id, family]));
   const contactIds = (contacts || []).map((contact) => contact.id);
 
   let alreadySentContactIds = new Set();
@@ -238,7 +236,7 @@ module.exports = async function handler(req, res) {
   for (const contact of contacts || []) {
     const family = familyById.get(contact.family_id);
 
-    if (!family?.access_pin || !contact.email) {
+    if (!family?.access_pin || !contact.email?.trim()) {
       skipped += 1;
       continue;
     }
@@ -305,7 +303,7 @@ module.exports = async function handler(req, res) {
     sent,
     skipped,
     skippedAlreadySent,
-    pendingFamilies: pendingFamilyIds.length,
+    pendingFamilies: familyById.size,
     contacts: contacts?.length || 0,
     sentFamilies: sentFamilyIds.size,
     providerMessageIds,

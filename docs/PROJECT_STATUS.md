@@ -1,8 +1,14 @@
-# Estat del projecte · 20 de desembre de 2026
+# Estat del projecte · 21 de desembre de 2026
 
 **Fase 2 d’aïllament familiar desplegada a producció.** La fase 1 del [full de ruta](ROADMAP.md) continua oberta. Prioritat P0 — [autoritzar les noves vinculacions](INVITATIONS.md). Preview encara comparteix la base de producció.
 
-## Registre del desplegament
+## Bloc 1 · Desenvolupament local
+
+Branca `feature/secure-family-registration` sobre `ef7edc5`. El [tancament de l’alta pública](../sql/secure_family_registration_rollout.md) està preparat per a revisió local. Pendent d’integrar, desplegar i verificar a producció. La fase 2 desplegada per si sola encara permet l’autoregistre.
+
+Assaig amb dades sintètiques en Docker, Auth i PostgREST locals. S’han conservat les 17 fitxes pendents de prova, denegat l’alta lliure i comprovat les altes autoritzades, la recuperació simulada i la compatibilitat de les operacions familiars. La prova de la ruta informativa cobreix el marcatge amb React. Queden pendents la revisió visual mòbil i les PWA físiques amb aquest canvi. Cap enviament real.
+
+## Registre del desplegament de fase 2
 
 Referència [19a264f](https://github.com/mseglla/classehub/commit/19a264fa369d1fb450b57ea713fc3bdfbec5d729), amb la PR #2 integrada. El responsable del pilot ha executat la [migració](../sql/20261211_class_family_isolation_enforce.sql) al SQL Editor i ha comunicat que ha acabat sense errors. Les comprovacions següents provenen dels resultats aportats pel responsable.
 

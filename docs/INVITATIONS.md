@@ -1,6 +1,8 @@
 # Autorització de vinculacions · model B+C
 
-Decisió de producte acordada. Implementació pendent. L’alta actual encara pot emetre un PIN sense verificar la pertinença.
+Decisió de producte acordada. Implementació de B+C pendent. La fase 2 desplegada encara permet emetre un PIN sense verificar la pertinença.
+
+El [bloc 1 local](../sql/secure_family_registration_rollout.md) reserva les noves altes als administradors i delegats de la classe. L’enllaç antic explica com contactar-hi. No es desa cap sol·licitud. La verificació és manual i les fitxes existents conserven l’accés. El model següent descriu una fase futura.
 
 ## Què autoritzem
 
