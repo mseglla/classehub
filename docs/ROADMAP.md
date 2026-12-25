@@ -14,7 +14,11 @@ L’[estat operatiu](PROJECT_STATUS.md) recull l’execució. Cada fase té un r
 
 La privacitat, l’accessibilitat i l’experiència mòbil s’apliquen des del primer canvi.
 
-Primer pas de la fase 1 en revisió local — [altes administratives per classe](../sql/secure_family_registration_rollout.md). Continuen pendents les invitacions, les sol·licituds i els comptes personals.
+## Fase 1 · Oberta
+
+El 25/12/2026 es va desplegar i verificar el Bloc 1 dins de l’[abast acreditat](PROJECT_STATUS.md). L’alta pública ha quedat tancada. Les [altes administratives per classe](../sql/secure_family_registration_rollout.md) requereixen verificació manual i el PIN familiar compartit és transitori.
+
+Queden pendents la revisió de les 17 famílies, la identitat personal, les invitacions i sol·licituds B+C amb autorització independent per infant i vinculació, i la separació de Preview de la base de dades de producció. També cal resoldre la incidència visual preexistent de les votacions en mòbil.
 
 ## Fase 7 · Inspira’t
 

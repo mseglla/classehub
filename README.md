@@ -2,6 +2,8 @@
 
 Agenda compartida per a famílies i delegats. Permet consultar activitats, respondre, votar, gestionar inscripcions i rebre recordatoris des del mòbil.
 
+**Bloc 1 desplegat el 25/12/2026 i verificat dins de l’[abast acreditat](docs/PROJECT_STATUS.md).** L’alta familiar pública està tancada. La fase 1 continua oberta.
+
 ## Per on començar
 
 - [Estat i pròxima operació](docs/PROJECT_STATUS.md) · [Visió](docs/VISION.md) · [Full de ruta](docs/ROADMAP.md)
@@ -29,7 +31,7 @@ Vite serveix el client. Per provar les funcions de Vercel cal un entorn que tamb
 
 La ruta de classe és `/classe/<slug>`. Exemples del pilot actual: `/classe/orenetes` i `/classe/senglars`.
 
-En aquesta branca, `/classe/<slug>/alta` explica com contactar amb el delegat. Consulta el [procediment d’alta administrativa i desplegament del bloc 1](sql/secure_family_registration_rollout.md).
+A producció, `/classe/<slug>/alta` explica com contactar amb el delegat. Els administradors i delegats de la classe [verifiquen manualment les noves altes](sql/secure_family_registration_rollout.md#incorporació-durant-el-pilot). Les famílies existents mantenen l’accés amb el PIN familiar compartit mentre es prepara la transició als comptes personals.
 
 ## Procediments històrics de notificacions
 
@@ -82,7 +84,8 @@ dies. L'enviament admet els serveis push de Google, Mozilla, Apple i Windows.
 
 ### Prova amb un dispositiu
 
-1. Configura local o Preview amb un Supabase allotjat de proves i dades fictícies.
+1. Configura l’entorn local amb un Supabase de proves i dades fictícies.
+   Exclou Preview mentre comparteixi la base de dades de producció.
    Declara els orígens reals dels dos projectes a `PUSH_PRODUCTION_SUPABASE_URL`
    i `PUSH_SANDBOX_SUPABASE_URL`. L'API exigeix que el Supabase de l'aplicació
    coincideixi amb el de proves i sigui diferent del de producció.
