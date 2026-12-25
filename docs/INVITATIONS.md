@@ -1,10 +1,14 @@
 # Autorització de vinculacions · model B+C
 
-Decisió de producte acordada. Implementació de B+C pendent. La fase 2 desplegada encara permet emetre un PIN sense verificar la pertinença.
+## Pilot actual · Bloc 1 en producció
 
-El [bloc 1 local](../sql/secure_family_registration_rollout.md) reserva les noves altes als administradors i delegats de la classe. L’enllaç antic explica com contactar-hi. No es desa cap sol·licitud. La verificació és manual i les fitxes existents conserven l’accés. El model següent descriu una fase futura.
+Des del 25/12/2026, les [altes administratives](../sql/secure_family_registration_rollout.md#incorporació-durant-el-pilot) requereixen la verificació manual d’un administrador o delegat de la classe. L’enllaç antic explica com contactar-hi sense desar cap sol·licitud. Les famílies existents conserven l’accés amb el PIN compartit. Les [17 famílies pendents de revisió](PROJECT_STATUS.md) continuen actives.
 
-## Què autoritzem
+Actualment, qualsevol correu associat a la fitxa permet recuperar l’accés. Cal comprovar que pertany a una persona autoritzada abans de desar-lo.
+
+## Model futur acordat · Què autoritzem
+
+La identitat personal i les dues vies B+C continuen pendents d’implementació. El model següent exigeix autorització independent per a cada infant i cada vinculació.
 
 Cada adult té un compte personal. ClasseHub registra quins infants pot gestionar, en quina classe i curs, i quines accions té permeses. No demana parentiu, convivència, estat civil ni relacions entre adults. Un contacte d’emergència no adquireix accés pel fet de constar a la fitxa.
 
@@ -46,7 +50,7 @@ Exigir aprovació del delegat en totes dues vies durant el pilot. Si el delegat 
 
 ## Criteris d’acceptació
 
-- Tancar l’accés directe a self_register_family i les vies alternatives d’alta lliure. Sense vinculació activa, cap PIN nou, agenda privada ni accés a l’infant.
+- Mantenir tancat l’accés directe a `self_register_family` i impedir vies alternatives d’alta lliure. Sense vinculació activa, cap PIN nou, agenda privada ni accés a l’infant.
 - El servidor determina l’escola, la classe i el curs. Una invitació caducada, revocada, substituïda, reenviada a un altre contacte o consumida no activa cap accés indegut.
 - Dues peticions simultànies, fins i tot una per cada via, produeixen com a màxim un vincle actiu per adult, infant i matrícula. Consum i canvi d’estat són atòmics. No duplicar infants ni respostes per infant.
 - Revocar un vincle deixa sense efecte aquell permís també en sessions obertes. La resta de vincles es mantenen. Un adult no pot revocar unilateralment l’accés d’un altre pel fet de compartir infant.

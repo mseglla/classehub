@@ -1,10 +1,31 @@
 # Bloc 1 · Tancament de l’alta familiar pública
 
-Proposta local per aplicar després de la fase 2. Integració, desplegament i verificació a producció pendents. Preview comparteix dades amb producció i queda exclosa de les proves.
+**Desplegat i verificat dins de l’abast acreditat el 25/12/2026.** El responsable confirma la promoció de `d2349f7` (PR #4, revisió original `5ad2525`) i l’aplicació de la migració a producció. No cal tornar-la a executar. Preview comparteix dades amb producció i queda exclosa de les proves.
+
+## Resultat comunicat pel responsable
+
+- S’han conservat els prerequisits de fase 2. Després de la migració, `anon`, `authenticated`, `service_role` i `PUBLIC` han perdut `EXECUTE` sobre `self_register_family`. Tots els comptadors de concessions a rols diferents del propietari han quedat a zero. Els [deu recomptes del control SQL](../docs/PROJECT_STATUS.md#migració-a-producció) coincideixen abans i després de la migració.
+- S’ha preparat el desplegament de contingència. Els tres dominis comprovats servien la versió nova i l’URL anterior verificada redirigia a Vercel SSO.
+- El responsable confirma la reactivació d’**Auto-assign Custom Production Domains** després del desplegament. Es manté la configuració existent de **Vercel Authentication** amb **Standard Protection**.
+- Els resultats HTTP posteriors indiquen que la regla temporal del tallafoc va quedar desactivada. No se n’ha acreditat l’eliminació definitiva.
+- Les rutes antigues han retornat HTTP 200 amb la pantalla informativa sense formulari. La benvinguda ha retornat HTTP 410. Els GET als dos endpoints de recordatoris han retornat HTTP 405. Aquests resultats no acrediten l’autorització dels POST, provada en local amb transport simulat.
+- El responsable ha verificat físicament les sessions persistents de les dues PWA. El [registre del Bloc 1](../docs/PROJECT_STATUS.md) separa les comprovacions de producció de les proves locals i delimita l’abast de la restauració.
+
+### Ordre real de la intervenció del 25/12/2026
+
+Segons el responsable, la intervenció va seguir aquesta seqüència específica. El procediment general de referència es descriu més avall.
+
+1. Amb la reserva de contingència ja preparada, es va desactivar l’assignació automàtica de dominis i es va activar la regla temporal del tallafoc.
+2. Es va actualitzar la còpia coherent, se’n va verificar la restauració i es va obtenir una prevalidació SQL favorable.
+3. Es va integrar la PR #4 i es va preparar el candidat de Production. Es van verificar els dominis i el commit del candidat.
+4. Es va aplicar la migració SQL **abans de la promoció**. En el moment de revocar els permisos, les barreres temporals continuaven actives i les versions protegides de producció i de contingència ja estaven preparades.
+5. Es van validar els permisos i els recomptes posteriors a la migració. Tot seguit es va promoure el candidat a producció.
+6. Es van verificar els dominis, la persistència de les sessions de les PWA i la redirecció a Vercel SSO de l’URL anterior comprovada.
+7. Es va desactivar la regla temporal del tallafoc, es va completar la validació HTTP i visual final i es va reactivar l’assignació automàtica de dominis.
 
 ## Canvi i dependències
 
-L’RPC històrica `self_register_family` amb `SECURITY DEFINER` creava una família activa i lliurava el PIN abans de revisar-la. El catàleg de referència conté una signatura de nou arguments, amb permisos de PUBLIC, anon, authenticated i service_role. El formulari guardava el PIN i cridava la benvinguda amb l’identificador i el PIN, sense acreditar un rol administratiu.
+L’RPC històrica `self_register_family` amb `SECURITY DEFINER` creava una família activa i lliurava el PIN abans de revisar-la. Abans del Bloc 1, el catàleg de referència contenia una signatura de nou arguments, amb permisos de PUBLIC, anon, authenticated i service_role. El formulari guardava el PIN i cridava la benvinguda amb l’identificador i el PIN, sense acreditar un rol administratiu.
 
 La [migració](20261221_secure_family_registration.sql) retira EXECUTE de totes les signatures de la rutina a public, també dels grups que transmeten permisos i de service_role. Conserva el propietari i la definició. Comprova els permisos efectius abans de confirmar la transacció i demana la recàrrega de PostgREST. Només modifica permisos d’aquesta rutina. La funció de descoberta de classes i la normalització de noms no creen accessos. El client nou prescindeix de totes dues en aquesta ruta.
 
@@ -17,7 +38,11 @@ L’[administració](../src/pages/AdminPage.jsx) escriu amb la sessió personal 
 3. Utilitza «Copiar accés» i comparteix-lo per un canal privat amb la persona autoritzada. Verifica abans el domini de l’enllaç del pilot. La benvinguda automàtica queda retirada. Qualsevol correu associat pot recuperar l’accés, inclosos els contactes que no reben recordatoris. No afegeixis adreces d’emergència sense autorització.
 4. Si ja hi ha fitxa, conserva’n el PIN, els contactes i les respostes. «No recordo el PIN» manté la resposta genèrica i envia només als contactes coincidents de famílies actives de la classe. Sense contacte disponible, deriva el cas al responsable per verificar-lo en privat.
 
-## Abans del canvi
+## Procediment de referència per a assajos i intervencions autoritzades
+
+Els passos següents descriuen els controls previstos. El registre anterior recull els resultats acreditats de la intervenció del 25/12/2026.
+
+### Preparació
 
 - Revisa el diff, la revisió exacta a integrar i el mecanisme de recuperació vigent. No incloguis exportacions, secrets, PIN ni dades identificables en evidències. Confirma la disponibilitat de l’artefacte de reversió amb els bloquejos de l’API.
 - En local, amb imatges disponibles, un catàleg privat de confiança anterior a la fase 2 i variables Vite exclusivament de proves, executa des de l’arrel
@@ -48,16 +73,16 @@ Confirma les 17 actives pendents amb el responsable i revisa la integritat al cl
 
 **GO** quan el clon, la revisió mòbil, els permisos, les dependències i la reversió segura estiguin validats. **NO-GO** davant deriva sense explicar, consumidors necessaris de l’RPC, permisos amplis, manca de proves o qualsevol accés entre classes. Mantén bloquejat el trànsit d’alta durant la intervenció, inclosos els clients antics i les URL anteriors accessibles.
 
-## Ordre de desplegament i comprovació
+### Ordre de desplegament i comprovació de referència
 
-1. Desplega el backend protegit. La benvinguda retorna 410 sense accedir a SMTP ni a la BD. Els recordatoris comproven classe i rol. El client de votacions envia exclusivament `targetPollId` i `mode`. Amb `test`, el servidor usa el correu confirmat del compte i exclou el PIN. Amb `bulk`, envia als contactes habilitats de famílies pendents. Sense mode o amb `pollId` o `testEmail`, fins i tot buit, retorna 400 i demana actualitzar el client. Els modes desconeguts i les combinacions contradictòries també fallen sense enviar. El client nou omet sempre `pollId` perquè el backend anterior rebutgi les seves peticions abans de qualsevol enviament. No reintentis mai amb el format antic. Comprova amb transport simulat que el client nou contra el backend anterior rep 400 tant en prova com en enviament general, sense destinataris. Restringeix també les versions antigues que comparteixin credencials o dades.
-2. Aplica només [20261221_secure_family_registration.sql](20261221_secure_family_registration.sql) com a propietari. Fins al COMMIT, retirar el formulari o la benvinguda deixa l’RPC directa oberta. Si backend i frontend es publiquen junts, commuta’ls dins la mateixa finestra amb l’alta bloquejada i aplica tot seguit el SQL.
-3. Publica el frontend informatiu si encara no s’ha publicat. Les pestanyes antigues poden mostrar el formulari fins a recarregar. Les crides antigues han de fallar sense crear cap fila ni retornar un PIN. Es conserven els manifestos, els workers i les claus de sessió.
+1. Valida el backend protegit en un entorn aïllat. La benvinguda retorna 410 sense accedir a SMTP ni a la BD. Els recordatoris comproven classe i rol. El client de votacions envia exclusivament `targetPollId` i `mode`. Amb `test`, el servidor usa el correu confirmat del compte i exclou el PIN. Amb `bulk`, envia als contactes habilitats de famílies pendents de votar. Sense mode o amb `pollId` o `testEmail`, fins i tot buit, retorna 400 i demana actualitzar el client. Els modes desconeguts i les combinacions contradictòries també fallen sense enviar. El client nou omet sempre `pollId` perquè el backend anterior rebutgi les seves peticions abans de qualsevol enviament. No reintentis mai amb el format antic. Comprova amb transport simulat que el client nou contra el backend anterior rep 400 tant en prova com en enviament general, sense destinataris. Restringeix també les versions antigues que comparteixin credencials o dades.
+2. Vercel publica conjuntament el client i les API. Per a una primera implantació, mantén l’alta bloquejada, promou la versió protegida i aplica tot seguit [20261221_secure_family_registration.sql](20261221_secure_family_registration.sql) com a propietari. Fins al COMMIT, retirar el formulari o la benvinguda deixa l’RPC directa oberta.
+3. Verifica la pantalla informativa. Les pestanyes antigues poden mostrar el formulari fins a recarregar. Les crides antigues han de fallar sense crear cap fila ni retornar un PIN. Es conserven els manifestos, els workers i les claus de sessió.
 4. Repeteix els controls automatitzats i la revisió manual. Mateixes signatures, propietari i recomptes de dades i polítiques. Per signatura exigeix `anon`, `authenticated` i `service_role` falsos i tots els comptadors de concessions a zero. Investiga qualsevol entrada de `review_rpcs`. Revisa la recàrrega de l’esquema i els errors del servei. Comprova els enllaços antics i la continuïtat d’una sessió autoritzada per classe, sense mostrar dades en captures ni logs.
 5. Registra revisió integrada, versió desplegada, hora del SQL i resultats efectivament observats per separat. No facis altes fictícies, proves d’escriptura ni enviaments de prova a producció. Davant qualsevol discrepància, **NO-GO** i contenció immediata.
 
 ## Reversió sense reobrir l’alta
 
 - Si falla abans de confirmar, fes `ROLLBACK` si la transacció continua oberta. El permís anterior pot seguir vigent. Mantén el bloqueig extern de l’RPC, la benvinguda i l’alta, revisa l’error i aplica la migració corregida abans de reprendre el servei.
-- Després del COMMIT, conserva la revocació. És l’únic canvi SQL persistent del bloc. Reverteix només el component afectat amb una versió que mantingui el 410 i les proteccions dels recordatoris. Mantén el backend amb mode explícit mentre pugui quedar qualsevol client nou en memòria cau. Si cal servir el client anterior temporalment, bloqueja la pàgina d’alta i mantén la denegació SQL també per a pestanyes obertes. No restableixis una versió completa antiga amb les API vulnerables.
+- Després del COMMIT, conserva la revocació. És l’únic canvi SQL persistent del bloc. Si cal revertir el client, comprova abans que el desplegament de contingència conserva l’alta tancada, l’accés de les famílies existents, el 410 de benvinguda, els permisos dels recordatoris i el contracte `targetPollId` + `mode`. Promou només una versió que mantingui aquestes proteccions. Recuperar una versió antiga completa a Vercel també recuperaria les API vulnerables.
 - Torna a executar el control. La migració és reaplicable si el catàleg és l’esperat. Si falla l’administració, pausa les noves altes i corregeix l’RLS o el client per separat. No restauris ACL anteriors, no executis la reversió de fase 2 ni modifiquis `ch_phase2_backup`. L’assaig local reprodueix peticions antigues sobre la BD protegida i avorta una reaplicació. No simula la infraestructura de desplegament.
