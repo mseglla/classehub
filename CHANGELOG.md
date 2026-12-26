@@ -1,5 +1,9 @@
 # Historial de canvis
 
+## 2026-12-26 · Bloc 2.1 · Disseny
+
+- Documentada l’[arquitectura aprovada d’identitat i autoritzacions](docs/ARCHITECTURE.md#arquitectura-objectiu-aprovada) i definits els [criteris d’acceptació de 2.2.A i 2.2.B](docs/ROADMAP.md#bloc-22). Implementació pendent.
+
 ## 2026-12-25 · Bloc 1 en producció
 
 - [PR #4](https://github.com/mseglla/classehub/pull/4) integrada a `d2349f7` a partir de `5ad2525`. El responsable confirma el desplegament i la verificació dins de l’[abast documentat](docs/PROJECT_STATUS.md). La fase 1 continua oberta.
