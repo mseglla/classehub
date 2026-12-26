@@ -4,7 +4,7 @@ Decisió de producte acordada. Implementació pendent. El pilot actual continua 
 
 ## Primera versió
 
-Cada adult té un compte personal gestionat amb Supabase Auth. La pantalla mòbil ofereix «Continua amb Google» i «Continua amb el correu». La segona via permet crear un compte amb correu verificat i contrasenya, entrar i recuperar la contrasenya. Incloure «Tanca la sessió» a Configuració i permetre revocar sessions d’altres dispositius.
+Cada adult té un compte personal global gestionat amb Supabase Auth per a totes les escoles. La pantalla mòbil ofereix «Continua amb Google» i «Continua amb el correu». La segona via permet crear un compte amb correu verificat i contrasenya, entrar i recuperar la contrasenya. Incloure «Tanca la sessió» a Configuració i permetre revocar sessions d’altres dispositius.
 
 Apple i els codis temporals per correu queden per a una fase posterior. Les passkeys són una opció de futur. El PIN familiar es manté durant la transició.
 
@@ -32,4 +32,8 @@ Provar físicament a iPhone i Android el recorregut WhatsApp → navegador → i
 
 Conservar les 17 fitxes existents i les seves respostes. Una fitxa familiar no equival necessàriament a un adult. Verificar cada vinculació abans d’associar-la al compte personal. No convertir automàticament el coneixement del PIN compartit en control exclusiu de la fitxa. Mantenir una via de recuperació per a qui no tingui accés al contacte anterior.
 
-Abans de retirar els PIN, validar el procés amb dades sintètiques, comprovar la continuïtat d’accés dels adults autoritzats i documentar les excepcions i la reversió. Queden per definir els terminis de sessió i les operacions que exigiran una nova verificació.
+**Proposta a validar per fitxa.** Distingir un PIN retirat d’un PIN pendent de generar. Mentre convisquin els dos accessos, limitar les operacions antigues que permetrien eludir un perfil personal o sobreescriure una resposta compartida sense confirmació. Un contacte històric no acredita una identitat personal.
+
+Abans de retirar un PIN, assajar amb dades sintètiques la continuïtat d’accés i recuperació dels adults autoritzats. Comprovar que els enllaços antics, la recuperació per contacte i la generació massiva no puguin restablir-lo. Revisar els recordatoris i les subscripcions. La reversió ha de preservar les revocacions i els accessos legítims.
+
+**Pendent de decisió.** Acordar les condicions exactes de retirada, l’assistència als adults amb correu compartit o inaccessible, els terminis de sessió i les operacions que exigiran una nova verificació.

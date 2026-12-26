@@ -1,6 +1,10 @@
-# Estat del projecte · 25 de desembre de 2026
+# Estat del projecte · 26 de desembre de 2026
 
 **Bloc 1 desplegat i verificat a producció dins de l’abast acreditat.** L’alta pública està tancada. La [fase 1 del producte](ROADMAP.md) continua oberta.
+
+## Bloc 2.1 · Disseny aprovat
+
+El 26/12/2026 s’ha aprovat la [direcció arquitectònica d’identitat i autoritzacions](ARCHITECTURE.md#arquitectura-objectiu-aprovada). El pilot continua amb PIN familiar. Els [blocs 2.2.A i 2.2.B](ROADMAP.md#bloc-22) tenen criteris d’acceptació i revisions independents. Cap dels dos s’ha implementat ni desplegat.
 
 ## Bloc 1 · Evidències comunicades pel responsable el 25/12/2026
 
@@ -48,7 +52,7 @@ El responsable ha confirmat als dos JSON de producció que, tant abans com despr
 ## Riscos i treball pendent de la fase 1
 
 - El PIN familiar compartit és transitori. Els administradors i delegats han de [verificar manualment les noves altes](../sql/secure_family_registration_rollout.md#incorporació-durant-el-pilot). Cal revisar les 17 famílies pendents sense reclassificar-les automàticament.
-- Queden pendents la [identitat personal](AUTHENTICATION.md) i el [model B+C](INVITATIONS.md) d’invitacions i sol·licituds. Cal una autorització independent per a cada infant i cada vinculació.
+- Queda pendent implementar la [identitat personal](AUTHENTICATION.md) i el [model B+C](INVITATIONS.md). Caldrà validar cada combinació d’adult, infant i matrícula per separat.
 - Preview comparteix la base de dades de producció. Cal separar els entorns i mantenir les proves amb dades sintètiques en entorns aïllats.
 - Continua oberta la incidència visual preexistent de les votacions en mòbil.
 
